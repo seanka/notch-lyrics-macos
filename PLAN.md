@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 22 December 2026: milestone 0 is done. Three things move on: the Bluetooth delay and a last check on full screen to milestone 1, and your five songs to milestone 2. The answers are in [docs/milestone-0-results.md](docs/milestone-0-results.md). Next step: milestone 1, which has not been started.
+Status, 23 December 2026: the milestone 1 app is written and passes every check that needs no window at the notch. It still needs a signed build and your 2 to 3 day trial, which ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -94,8 +94,8 @@ The drawing is from before milestone 0 and shows A with one line.
 - One width per song, set by its widest line, from 220 to 400 pt. *Measured:* 6 of 9 songs reach 400, so expect 400 most of the time.
 - Two lines of text, centred, 18 pt of padding on each side. The current line is 14 pt semibold, white on black. The next line sits below it at 86% of the size and 60% white.
 - The second row shows whatever comes next: the next phrase if the current line is split, otherwise the next line. It is empty after the last line.
-- A line that does not fit is shown as two or more phrases in turn. It never scrolls. Phrases change at word times when known, otherwise in proportion to their length, and each stays at least 0.9 s. A line too fast for that is the only case where smaller text is used.
-- The maximum width stays the same at every text size, so larger text means more split lines. The height of 48 pt fits two lines at 14 pt. Milestone 1 finds out what 16 and 18 pt need. *Measured:* about 5% of lines at 14 pt, 15% at 16 and 29% at 18.
+- A line that does not fit is shown as two or more phrases in turn. It never scrolls. Phrases change at word times when known, otherwise in proportion to their length, and each stays at least 0.9 s. A line too fast for that is the only case where smaller text is used. *Measured:* on Rap God it goes down to about 7 pt.
+- The maximum width stays the same at every text size, so larger text means more split lines. The shelf is 48 pt high at 14 pt, 54 at 16 and 60 at 18. *Measured:* about 5% of lines at 14 pt, 15% at 16 and 29% at 18.
 - All positions are read from macOS at launch and when displays change. None are fixed in the code.
 
 ### Behaviour
@@ -157,8 +157,10 @@ notch-lyrics/
     LyricsService             talks to LRCLIB
     LyricsStore               saved lyrics, and your corrections in a separate file
     SystemWatcher             sleep, lock, displays, sound output, microphone in use
+    Engine                    connects the parts and hands each change over on time
     IslandPanel, IslandView   the window and the drawing
-    PermissionWindow, StatusMenu, Hotkey, LoginItem
+    SettingsWindow            also asks for the Spotify permission
+    StatusMenu, Shortcut, LoginItem
     EventLog                  recent events in memory, saved only when you ask
 ```
 
@@ -179,14 +181,14 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 
 ### Window and pointer
 
-- One transparent window, 400 by 86 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
+- One transparent window, 416 by 106 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
 - It sits at menu bar level plus 3 and joins all desktops. It uses `.fullScreenNone` to stay out of full-screen apps, set once at launch. Leaving out `fullScreenAuxiliary`, the original plan, was not enough: the shelf stayed visible over Safari. With `.fullScreenNone` you did not see it, but the log has one miss in four, right after the setting was changed. Milestone 1 confirms it. Possible fallback: a Dock window at layer 20 was listed on the desktop 9 of 9 times and never in full screen (0 of 10).
 - While the shelf is visible, the app reads the pointer position 10 times a second. Listening for mouse movement would miss drags.
 - While music plays, the app asks macOS not to slow it down (App Nap), without keeping the Mac awake.
 
 ### Drawing on time
 
-Each line is prepared about 0.5 s early and handed to Core Animation with an exact start time. Nothing redraws every frame. Timers use zero tolerance. *Measured:* the default Swift timer was typically 114 ms late, zero tolerance about 2 ms.
+Each line is handed to Core Animation 0.05 s early with an exact start time, so a seek or skip has little to undo. Nothing redraws every frame. Timers use zero tolerance. *Measured:* the default Swift timer was typically 114 ms late, zero tolerance about 2 ms.
 
 A break is counted from the end of singing, which is known only from word timing or a blank time stamp. If a song has neither, the shelf closes 8 s after a line starts, and only when the next line is at least 12 s away.
 
@@ -271,17 +273,17 @@ On the first day with your Bluetooth headphones, adjust that setting before you 
 
 Known gaps during this trial: no search fallback and only basic matching, so some songs will show nothing or the wrong lyrics. Judge the strip, not the lyrics.
 
-Done when:
+Done when each of these is ticked. Details are in [docs/milestone-1-results.md](docs/milestone-1-results.md).
 
 - [ ] Ten familiar songs follow along through pauses and seeks. The log shows line changes within 20 ms of their planned time.
 - [ ] You can click a browser tab under the shelf 20 times and hit it first time. Dragging a tab there makes the shelf fade.
 - [ ] The shelf stays out of full-screen Safari and one other full-screen app, ten visits in a row, with nothing changed after launch.
-- [ ] A single failed reading never hides or resets the lyrics.
+- [x] A single failed reading never hides or resets the lyrics. **Yes, in the automatic tests and with a scripted player. Not yet seen with the real Spotify.**
 - [ ] On your Bluetooth headphones, you have adjusted the setting until lyrics fit as well as on the speakers. It is still there after disconnecting and reconnecting, and the speakers keep their own. The value you ended on is written down.
 - [ ] Typing in another app is never interrupted.
 - [ ] Quitting Spotify never makes it relaunch.
 - [ ] Lyrics hide in one real call in each call app you use, muted and unmuted.
-- [ ] The playback cases in section 8 pass as automatic tests, and 10,000 random event orders never break the rule there.
+- [x] The playback cases in section 8 pass as automatic tests, and 10,000 random event orders never break the rule there. **Yes.**
 
 **Stop or go.** After 2 to 3 working days you decide whether the strip is acceptable. If not, we change the layout or stop, before building anything else.
 

@@ -1,6 +1,6 @@
 # Milestone 0: results
 
-22 December 2026, on your MacBook with macOS 27. Three rounds with the test app in `Lab/`.
+22 December 2026, on your MacBook with macOS 27. Three rounds with a test app that has since been removed. It is in the Git history, last in commit `15fd9aa`.
 
 "You" marks what you judged by eye or ear. "Log" marks what the test app recorded. The log and your answers are in `~/Library/Application Support/NotchLyricsLab/`, outside the repository.
 
