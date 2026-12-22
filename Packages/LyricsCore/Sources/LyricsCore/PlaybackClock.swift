@@ -132,6 +132,14 @@ public struct PlaybackClock: Equatable, Sendable {
         return follow(reading, difference: reading.position - predicted)
     }
 
+    /// Keeps the song but not the place in it. For use after a sleep, when this clock may have stood still.
+    public mutating func forgetPosition() {
+        anchor = nil
+        suspect = nil
+        lastMovement = nil
+        isStalled = false
+    }
+
     private var isMoving: Bool { state == .playing && !isStalled }
 
     private func isTooSlow(_ reading: PlaybackReading) -> Bool {
