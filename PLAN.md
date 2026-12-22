@@ -1,0 +1,368 @@
+# Notch Lyrics: implementation plan
+
+Status: your four main decisions are recorded in section 2, 22 December 2026. Next step: milestone 0. No app code exists yet.
+
+"Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
+
+## 1. What we are building
+
+A small background app that shows the current line of the song playing in Spotify, in a black shape attached to the MacBook notch. No subscription, no Spotify login, no API key. For your own use on this Mac only.
+
+It is meant to replace Dynamic Lyrics, the app you use now. Both draw at the notch, so only one can be on at a time.
+
+Lyrics come from LRCLIB, a free database run by volunteers.
+
+Left out of version 1: album art, song title, playback buttons, themes, unsynced lyrics, other music players and external displays.
+
+This replaces something I suggested earlier: album art, and an island that expands when you hover. Expanding when you hover over the lyrics would block the tab underneath. Expanding only over the notch itself is possible, but I left it out to keep version 1 small. Tell me if you want it.
+
+## 2. Decisions
+
+### What you decided
+
+| # | Question | Your answer | What it changes |
+|---|---|---|---|
+| 1 | Where the line goes | A, a shelf below the menu bar | Layout in section 4 |
+| 2 | Words lighting up as they are sung | Whole lines first, words later | Words are the first extra in milestone 5. Word timing is saved from the start. |
+| 3 | What you use most days | Bluetooth headphones | The sound delay is tested in milestone 0. Full-screen apps, external monitors and playback on other devices get no work in version 1. |
+| 4 | What must be better than Dynamic Lyrics | Accuracy, staying out of the way, look and feel | The three goals below |
+
+### What "better" means
+
+| Goal | How we will know |
+|---|---|
+| **Lyrics accuracy** | You name about five songs that Dynamic Lyrics gets wrong or can't find. Each one is right here, or shows nothing with a reason. They join the regression songs in section 8. |
+| **Staying out of the way** | The stop-or-go trial in milestone 1, and the movement count in milestone 3. |
+| **Look and feel** | You pick from three looks on your real screen in milestone 0, not from a description. |
+
+### Still open: the look
+
+"Look and feel" is the one goal I cannot fill in for you. Before milestone 0, tell me what bothers you about the look of Dynamic Lyrics, or send a screenshot of an island you like. Without that, the three looks will be:
+
+- **Quiet:** plain white text, square inner corners, crossfade only. The least noticeable.
+- **Moulded:** curved inner corners, so the shelf looks as if it grows out of the notch, with a soft spring when it opens and closes.
+- **Editorial:** the moulded shape with a rounded or serif system typeface, so lyrics look different from the rest of the menu bar.
+
+### I will use these defaults unless you object
+
+| # | Topic | Default |
+|---|---|---|
+| 5 | Calls and screen sharing | Hide automatically while any app uses the microphone. Dictation and voice chat would hide lyrics too. Sharing your screen without a microphone is not detected, so use the shortcut first. Not yet tested in a real call. |
+| 6 | Full-screen apps | Hidden in version 1 |
+| 7 | Song without synced lyrics | Nothing at the notch. The menu bar icon says why. |
+| 8 | Not sure the timing is right | Show the best guess, mark it "unsure" in the menu, one click switches to the other timing |
+| 9 | Japanese, Korean and similar songs | Original script. Tell me if you prefer Latin letters. If Spotify shows only English names, the app cannot tell. Press "Wrong lyrics" once and it remembers your choice for that artist. |
+| 10 | Word timing exists only in the wrong language | Show the right language, without word highlighting |
+| 11 | Live, remix, acoustic and cover versions | Strict: show nothing rather than the studio version's lyrics |
+| 12 | Text size | 14 pt to start. You choose between 14, 16 and 18 by eye in milestone 1. |
+| 13 | Show/hide shortcut | One global shortcut, chosen by you in milestone 1 |
+| 14 | What LRCLIB is told about the app | Name and version. They also ask for a link or email, so this does not fully meet their request. I will not send your email. |
+| 15 | Listening history | Saved lyrics amount to a list of songs you played, kept only on this Mac. The menu can clear it, and can stop online lookups. |
+| 16 | Signing identity | macOS remembers the Spotify permission only if every build is signed by the same identity. I will use a personal one, not a work team's, and ask you which at milestone 0. |
+| 17 | macOS version | Only macOS 27, the version you run |
+| 18 | Source control | A local Git repository with no remote |
+
+### Only your ears can settle this
+
+LRCLIB can store two different timings for the same song. *Measured:* on "Satu Bulan" they are 7.3 s apart, on "Love Story" 1.25 s. I can detect the disagreement but not hear which one is right. Milestone 0 includes about 10 minutes of listening to three songs, and the result sets the rule for every song after that.
+
+## 3. Where I would push back
+
+1. **The strip is the real risk, not the code.** In simulation the shape is open for about 80% of a song, whatever the rules for closing it. Several of your windows are maximised, so it will sit over the middle of the tab bar. Fading when the pointer comes near fixes clicking a tab, but not glancing at one. So milestone 1 is a rough version you use for real work, and we stop there if the strip annoys you more than the lyrics please you.
+2. **Movement is what gets apps like this deleted.** Resizing the shape for each line caused about 530 movements per hour of music in simulation. One width per song, closing only in long breaks, brought that down to about 80.
+3. **Finding lyrics is easy. Finding the right ones is not.** The database holds junk entries 3 seconds long, English words filed under a Japanese song, and different recordings of the same length. Most of the lyrics work goes into rejecting bad matches.
+4. **Some songs will show nothing.** *Measured:* 21 of 24 mostly well-known songs had synced lyrics, and the other 3 were instrumentals. That is before the stricter checks in section 5. Expect fewer for less-known artists.
+5. **"No subscription" still means two dependencies.** One is a volunteer-run lyrics service, the other is Spotify's old AppleScript support. Songs you have already played would survive losing the first. Nothing survives losing the second.
+6. **It will sometimes be wrong.** The app can check title, artist and length, but not whether a volunteer typed or timed a line correctly. The answer is a quick "Wrong lyrics" menu item, not cleverer code.
+
+## 4. The design
+
+![Three layout options, to scale](docs/island-options.svg)
+
+### Why not B or C
+
+**B** looks more like one object. But it covers the menu bar on both sides of the notch, 90 pt on each side at full width, so it hides the last menus in apps that have many. Xcode is one.
+
+**C** covers no window, but there is no room for it. *Measured:* your status icons start about 147 to 185 pt right of the notch, and our own icon takes about 38 of that. A typical 24-character line needs about 170 pt plus padding. Splitting lines into short phrases would make them fit, but the text would then change every second or two. On the left, app menus vary, and seeing where they end needs the powerful Accessibility permission.
+
+### Layout
+
+- The top 38 pt keep the exact outline of the notch (220 pt wide). No menu or icon is ever covered.
+- The shelf hangs below it, 28 pt high, bottom corners rounded at 14 pt.
+- One width per song, set by its widest line, from 220 to 400 pt. *Measured:* 6 of 9 songs reach 400, so expect 400 most of the time.
+- One line of text, 14 pt semibold, white on black, centred, 18 pt of padding on each side.
+- A line that does not fit is shown as two or more phrases in turn. It never scrolls. Phrases change at word times when known, otherwise in proportion to their length, and each stays at least 0.9 s. A line too fast for that is the only case where smaller text is used.
+- Height and maximum width stay the same at every text size, so larger text means more split lines. *Measured:* about 5% of lines at 14 pt, 15% at 16 and 29% at 18.
+- All positions are read from macOS at launch and when displays change. None are fixed in the code.
+
+### Behaviour
+
+| Situation | What you see |
+|---|---|
+| Line being sung | The line, appearing about 0.15 s early, with a 0.18 s crossfade |
+| Short break | The last line stays |
+| Long break (8 s or more, see section 5) | The shelf closes, then reopens 0.6 s before the next line |
+| Skip to another song | The old line disappears as soon as the app notices. Spotify announces track changes, so this is normally immediate, and about 1 s at worst. |
+| Seek within a song | The correct line, without animation, within about 1 s. Faster if milestone 0 shows that Spotify announces seeks. |
+| Paused | The line stays 2 s, then the shelf closes |
+| Pointer comes within 8 pt, or drags something there | Fades out fully in 0.12 s, returns 0.4 s after the pointer leaves |
+| Pointer left there for 5 s | Lyrics return until the pointer moves again |
+| Any app uses the microphone | Hidden, returns 5 s after it stops |
+| Full-screen app in front | Hidden in version 1 |
+| Ad, podcast, local file, instrumental, no lyrics | Hidden, with the reason in the menu |
+| Spotify does not answer | The line continues for up to 5 s, then hides. The menu says so. |
+| Spotify is buffering | The line stays and does not advance |
+| Playing on another device | Not tested in version 1. If the position jumps around, hidden with the reason. |
+| Permission refused or removed | Hidden. The menu has a button to the right settings page. |
+| Spotify closed, Mac asleep or locked | Hidden, and the app stops checking |
+| Reduce Motion is on | Fades only, nothing slides |
+
+### Menu bar icon
+
+- Status in words, for example "Hidden: microphone in use" or "No synced lyrics for this song"
+- Show or hide lyrics
+- Wrong lyrics
+- Timing: earlier or later by 0.1 s, saved per song
+- Text size
+- Look up new songs online, on or off
+- Clear saved lyrics
+- Save event log
+- Open at login
+- Quit
+
+A crowded menu bar can hide this icon behind the notch. The shortcut still works. If the icon turns out to be hidden on your Mac, I add a small window with the same controls in milestone 3.
+
+## 5. How it works
+
+### Parts
+
+```
+notch-lyrics/
+  PLAN.md
+  project.yml                 xcodegen project, Swift 6 mode, fixed signing identity
+  Packages/LyricsCore/        logic only: no windows, no network, fully testable
+    PlaybackState             what is playing, and what to do when that changes
+    PlaybackClock             predicts the position between readings
+    LineSchedule              which line now, when the next change is due
+    LRCParser                 line-timed lyrics
+    LyricsfileParser          word-timed lyrics (LRCLIB's own format)
+    TitleCleaner, RecordPicker
+    PhraseSplitter
+  App/
+    SpotifyReader             asks Spotify what is playing
+    LyricsService             talks to LRCLIB
+    LyricsStore               saved lyrics, and your corrections in a separate file
+    SystemWatcher             sleep, lock, displays, sound output, microphone in use
+    IslandPanel, IslandView   the window and the drawing
+    PermissionWindow, StatusMenu, Hotkey, LoginItem
+    EventLog                  recent events in memory, saved only when you ask
+```
+
+No third-party packages. No sandbox, because the app is not distributed. xcodegen signs with no fixed identity and uses Swift 5 unless told otherwise, so `project.yml` must set the identity, team, bundle ID and Swift 6.
+
+The rule that keeps it reliable: LyricsCore takes an event and a time, and returns what to show. It has no clock, window or network of its own, so a fault seen in daily use can be saved and replayed as a test.
+
+### Reading Spotify
+
+- Raw Apple Events go to the running Spotify process from a background queue, once a second. Addressing the process instead of the app name means our app cannot relaunch Spotify by accident. *Measured:* 2 to 30 ms per reading, depending on conditions. Plan for 30.
+- State and position come from one reading. The track ID is read before and after, and the reading is dropped if it changed. A position reading that took longer than 50 ms is ignored.
+- Between readings the app predicts the position. *Measured:* off by 1.4 ms typically, and by no more than 4 ms in 95% of readings.
+- Compared with the prediction, a difference under 40 ms is ignored, 40 to 250 ms is corrected silently, and 250 ms or more is confirmed by a second reading and treated as a seek.
+- Spotify's own change notifications only trigger an earlier reading. Nothing depends on them. *Measured:* they arrive on track changes. Unknown: pause and seek.
+- Every lookup remembers which song it was for. A result that arrives after the song has changed is saved but never shown.
+
+### Window and pointer
+
+- One transparent window, 400 by 66 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
+- It sits at menu bar level plus 3 and joins all desktops. It leaves out `fullScreenAuxiliary`, which should keep it out of full-screen apps. Milestone 0 confirms that.
+- While the shelf is visible, the app reads the pointer position 10 times a second. Listening for mouse movement would miss drags.
+- While music plays, the app asks macOS not to slow it down (App Nap), without keeping the Mac awake.
+
+### Drawing on time
+
+Each line is prepared about 0.5 s early and handed to Core Animation with an exact start time. Nothing redraws every frame. Timers use zero tolerance. *Measured:* the default Swift timer was typically 114 ms late, zero tolerance about 2 ms.
+
+A break is counted from the end of singing, which is known only from word timing or a blank time stamp. If a song has neither, the shelf closes 8 s after a line starts, and only when the next line is at least 12 s away.
+
+### Bluetooth
+
+*Measured:* macOS reports about 170 ms of delay for your current Bluetooth output and 27 ms for the built-in speakers. We don't know whether Spotify's position already allows for it. Milestone 0 settles that. If it does not, the app corrects for it on each output automatically.
+
+### Choosing lyrics
+
+1. Your own correction for this song, if there is one.
+2. Saved lyrics. Works offline.
+3. Wait until the song has played for 1 s, so skipping through a playlist sends nothing.
+4. Ask LRCLIB for the exact title, artist, album and length.
+5. Search with a cleaned-up title if step 4 found nothing, has no word timing or fails a check below, or if the title, artist or album contains Japanese, Korean or Chinese characters.
+
+A record is rejected if any of these is true:
+
+- Its length differs from Spotify's by more than 4 s. A difference of 2 to 4 s is also rejected, unless title, artist and version match exactly and no closer record exists.
+- Its title or artist does not match after ignoring case, accents and punctuation.
+- One side is a different version. Only known harmless endings are removed (Remastered, feat., From, Single Version). Any other bracketed or dashed text must match, including language versions and re-recordings.
+- It has fewer than 5 lines, or its last line starts more than 2 s after the song ends.
+
+Several records often pass. Language comes first: if they exist in more than one script, the original script wins. After that, ties go to the exact album, then to timing that other distinct records agree with, never to the order the server returned them in.
+
+**One timing source per song, never mixed.** The working rule is to use the word-timed data when its text matches the record's own line-timed text at 80% or more, otherwise the line-timed text. If the two differ by more than 0.35 s, the song is marked unsure. The listening test confirms or reverses this rule.
+
+**"Wrong lyrics"** first offers the other timing of the same record, then searches for other records. Versions with the same text and line times count as one, so every press changes something. When none are left, the menu says so and offers to hide lyrics for this song. A timing change is saved with the version it was made for.
+
+### Saving
+
+- The full LRCLIB record is saved with its ID and date, in `~/Library/Application Support/NotchLyrics`. Word timing is kept from day one, so adding the highlight later needs no new downloads.
+- Your corrections and timing changes live in a separate file that updates never touch.
+- Line-only and unsure songs are checked again after 30 days, others after 180. A better version is used from the next play, never in the middle of a song.
+- "Not found" is retried after 1 day, then 7, then 30. A network failure is never saved as "not found".
+- If LRCLIB says it is busy, the app waits as long as it is told to.
+
+### Permissions and privacy
+
+macOS should ask you for one permission: to let this app control Spotify. That is Apple's wording; the app only reads what is playing. It is requested once, from a small window that explains it, and regular readings can never raise the dialog. As far as my tests show, it needs no microphone, screen recording or Accessibility access. It checks whether the microphone is in use without listening to it. Milestone 0 confirms this with the real app.
+
+LRCLIB sees the title, artist, album and length of each new song, plus your IP address. Nothing else leaves the Mac. The app cannot tell when a Spotify private session is on, so it would still look those songs up.
+
+Developers report that an app can no longer reliably keep its window out of screen recordings on current macOS, so the plan does not rely on that.
+
+## 6. Milestones
+
+Each one ends with something you can check. My time is a rough estimate of my own working time, including builds and tests.
+
+| Milestone | My time | Your time |
+|---|---|---|
+| 0. Answer the unknowns | about 20 min | about 30 min |
+| 1. Rough but real | about 25 min | 2 to 3 working days of normal use |
+| 2. The right lyrics | about 15 min | about 20 min of listening |
+| 3. Polished | about 10 min | about 10 min |
+| 4. Live with it | about 10 min | 1 week of normal use |
+| **Total before extras** | **about 80 min, plus fixes** | **about 1 hour of attention, over 10 days or more** |
+| 5. Extras you choose | about 10 min each | a few minutes each |
+
+### Milestone 0: answer the unknowns
+
+A small signed test app that reads Spotify, fetches the lyrics for three songs, and shows the line in a plain panel under the notch, with one button to switch between the two timings. It never controls Spotify: you press the buttons there. The two lyric parsers and the clock are written here and kept.
+
+Switch off Dynamic Lyrics' island first. This app will not touch it.
+
+Done when each of these has a written answer:
+
+- [ ] You have seen the shelf in three looks on your real screen with placeholder text, and picked one.
+- [ ] You have named about five songs that Dynamic Lyrics gets wrong or cannot find.
+- [ ] Which of the two timings is right for "Satu Bulan", "Love Story" and "Hati-Hati di Jalan"? Listen on the built-in speakers.
+- [ ] Does Spotify send a notification on pause and on seek?
+- [ ] Does the panel stay out of full-screen apps?
+- [ ] Does the permission prompt appear once, and stay away after three rebuilds?
+- [ ] Does Spotify's position already include the Bluetooth delay? With each pair of headphones you use, play the same 30 seconds of a song with a clear beat on the speakers, then on Bluetooth, and tap a key on ten beats each time. If the Bluetooth taps come about 0.14 s later, the app must correct for it.
+
+### Milestone 1: rough but real
+
+The line under the notch, exact lookup, one width per song, long lines split into phrases, closing in long breaks, three text sizes, fade near the pointer, hiding while the microphone is in use, show/hide shortcut, permission window, event log and a minimal menu. Also the Bluetooth correction, if milestone 0 shows it is needed.
+
+Known gaps during this trial: no search fallback and only basic matching, so some songs will show nothing or the wrong lyrics. Judge the strip, not the lyrics.
+
+Done when:
+
+- [ ] Ten familiar songs follow along through pauses and seeks. The log shows line changes within 20 ms of their planned time.
+- [ ] You can click a browser tab under the shelf 20 times and hit it first time. Dragging a tab there makes the shelf fade.
+- [ ] Typing in another app is never interrupted.
+- [ ] Quitting Spotify never makes it relaunch.
+- [ ] Lyrics hide in one real call in each call app you use, muted and unmuted.
+- [ ] The playback cases in section 8 pass as automatic tests, and 10,000 random event orders never break the rule there.
+
+**Stop or go.** After 2 to 3 working days you decide whether the strip is acceptable. If not, we change the layout or stop, before building anything else.
+
+### Milestone 2: the right lyrics
+
+Search fallback, all rejection rules, saved lyrics, "Wrong lyrics", timing changes, "Look up new songs online" and "Clear saved lyrics".
+
+Done when:
+
+- [ ] For 50 songs you actually listen to, the app lists which lyrics it chose and why. You check by ear the 15 it is least sure of, and none is from a different song or version.
+- [ ] The share of those 50 songs with lyrics is written down, and you decide whether it is enough.
+- [ ] The regression songs in section 8 give the listed results, and so do your own five.
+- [ ] A song played before works with Wi-Fi off.
+- [ ] Skipping ten songs quickly sends no more than one or two requests.
+
+### Milestone 3: polished
+
+Reduce Motion, Increase Contrast, sleep and wake, display changes, parked pointer, and the control window if your menu bar hides the icon.
+
+Done when:
+
+- [ ] Shelf openings and closings caused by the music are counted over at least 2 hours of your own listening. About 80 per hour is expected. More than 120 means the closing rules need work.
+- [ ] The app averages at most 0.5% CPU over 10 minutes of playback.
+- [ ] After waking the Mac, the line is right or hidden within 2 s.
+
+### Milestone 4: live with it
+
+Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed.
+
+Done when:
+
+- [ ] 7 days without a crash, a stuck line, or a line from the wrong song.
+- [ ] The event log lists every hidden period with its reason, and the ten you look at are correct.
+- [ ] You no longer want the old app open.
+
+### Milestone 5: extras you choose
+
+Pick from section 7, one at a time, each with its own off switch.
+
+## 7. Ideas
+
+| Idea | Verdict |
+|---|---|
+| Words fill in as they are sung | Strongest extra. *Measured:* 9 of 10 songs had word timing in one sample. In another it was 6 of 10: 4 of 5 English songs, but only 2 of 5 Indonesian ones. |
+| Sung words take the album cover's colour | Good with the highlight, pointless without it. Needs a cover download per song. |
+| Hold a shortcut to peek at the previous and next lines | Good. Shows context without covering more of the screen all day. |
+| Lyrics beside the notch in full-screen apps | Promising, because I expect that strip to be black and empty. It must hide when the pointer reaches the top of the screen, because the menu bar appears there. Untested, and only worth it if you start using full screen. When testing, try window levels 27 and 1000, each with and without `canJoinAllApplications`. |
+| Bookmark a moment: a shortcut saves the song and the time in it | Cheap and personal. Good candidate. |
+| Hide in chosen apps, for example Safari | Useful if the strip bothers you in only one or two apps. |
+| Thin line under the notch that shrinks as the next line approaches | Charming, but adds movement. Only if long breaks feel empty. |
+| Translation or Latin letters under the line | Only if you listen in languages you don't read. Makes the covered strip much taller. |
+| A made-up word highlight for songs without word timing | No. It would be visibly wrong and make the real one look unreliable. |
+| Audio bars that move to the beat | No. Constant movement that tells you nothing, and it probably needs permission to record audio. |
+| Glass effect | No. The notch is solid black, so glass would show the seam. |
+| Checking sync by listening to the audio | No. Another sensitive permission, heavy work, unreliable result. |
+
+## 8. Tests
+
+Lyrics text never goes into the repository. Test files use real timestamps with invented text.
+
+**Regression songs**, each chosen because it breaks a simple rule:
+
+| Song | What it catches | Correct result |
+|---|---|---|
+| Satu Bulan (Bernadya) | Two timings 7.3 s apart in one record | The timing chosen in milestone 0, marked unsure |
+| Love Story, original and Taylor's Version | Different recordings, 0.5 s apart in length | Each gets its own version |
+| Despacito, original and Remix | Different lyrics, nearly the same length | The Remix never shows the original |
+| Die With A Smile, studio and Acoustic | Same length, different recording | Acoustic lyrics or nothing for the Acoustic |
+| Idol (YOASOBI) | English lyrics filed under the Japanese song | Japanese lyrics when Spotify shows a Japanese title. Otherwise after one press of "Wrong lyrics". |
+| The Winner Takes It All (Mamma Mia!) | Film suffix in the title | Accepted, although 3.1 s longer |
+| Rap God (Eminem) | Very long, very fast lines | No line cut off |
+| Take Five (Dave Brubeck) | Instrumental | Hidden, menu says "Instrumental" |
+| Your five songs | What Dynamic Lyrics gets wrong for you | Right lyrics, or nothing with a reason |
+
+**Playback cases:** natural track change, ten quick skips, seek forward and back, a 2 s and a 2 h pause, repeat one, buffering, sleep in the middle of a line, Spotify quitting in the middle of a line, permission removed, slow replies, and a lookup that finishes after the song has changed.
+
+**The rule that must always hold:** once the app has noticed a track change, no line from the previous song is visible, whatever order events arrive in.
+
+## 9. Known, unknown and risky
+
+| Unknown | Settled in | If the answer is bad |
+|---|---|---|
+| Which timing to trust | Milestone 0 | Reverse the rule, or mark more songs unsure |
+| Pause and seek notifications | Milestone 0 | Readings stay at once a second, so a seek can show the wrong line for up to about 1 s |
+| Bluetooth delay | Milestone 0 | Correct it on each output |
+| Staying out of full-screen apps | Milestone 0 | Needs another way to detect full screen. I know of none that is fully reliable. |
+| Whether you accept the strip | Milestone 1 | Change the layout or stop |
+| Microphone detection in real calls | Milestone 1 | Shortcut only, and you have to remember it |
+| Lyrics for the music you actually play | Milestone 2 | You decide whether the share is enough |
+
+Measurements come from small samples: 24 mostly well-known songs for coverage, 9 or 10 for layout, movement and record checks, and a few minutes of playback. Milestones 0 to 2 repeat them on your own listening.
+
+## Sources
+
+- [LRCLIB API documentation](https://lrclib.net/docs.md): limits, identification, record fields
+- [Apple developer forum thread 826308](https://developer.apple.com/forums/thread/826308): overlay windows over full-screen apps
+- Apple's macOS 27 SDK headers: NSWindow, NSScreen, AppleEvents, AudioHardware

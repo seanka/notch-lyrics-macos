@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 500" width="1360" height="1000" font-family="-apple-system, 'SF Pro Text', 'Helvetica Neue', sans-serif" role="img">
+  <title>Three places the lyric line could go, drawn to scale</title>
+  <desc>The top centre of an 1800 point wide screen, x 580 to 1220. A dashed outline marks the real notch. Option A keeps the notch shape and hangs a 400 point wide shelf below the menu bar. Option B is one 400 point wide shape that also covers part of the menu bar. Option C puts the line beside the notch, where a typical line does not fit.</desc>
+  <defs>
+    <g id="screen">
+      <rect x="0" y="0" width="640" height="112" fill="#ffffff"/>
+      <rect x="0" y="0" width="640" height="39" fill="#e9e7e2"/>
+      <g font-size="13" fill="#2b2b2b">
+        <text x="6" y="24">Integrate</text>
+        <text x="74" y="24">Window</text>
+        <text x="136" y="24">Help</text>
+      </g>
+      <g fill="#2b2b2b">
+        <circle cx="592" cy="19.500" r="5"/>
+        <rect x="608" y="14.500" width="18" height="10" rx="3"/>
+      </g>
+      <rect x="0" y="39" width="640" height="34" fill="#d9d6cf"/>
+      <rect x="10" y="44" width="200" height="29" rx="7" fill="#ffffff"/>
+      <rect x="214" y="44" width="200" height="29" rx="7" fill="#c8c4bb"/>
+      <rect x="418" y="44" width="200" height="29" rx="7" fill="#c8c4bb"/>
+      <g font-size="12" fill="#2b2b2b">
+        <text x="24" y="63">First tab</text>
+        <text x="228" y="63">Second tab title</text>
+        <text x="432" y="63">Third tab title</text>
+      </g>
+      <rect x="0" y="73" width="640" height="39" fill="#f6f5f2"/>
+      <rect x="120" y="81" width="400" height="23" rx="7" fill="#e2dfd8"/>
+    </g>
+    <g id="notch">
+      <path d="M210.500 0V28a9.500 9.500 0 0 0 9.500 9.500H420a9.500 9.500 0 0 0 9.500-9.500V0" fill="none" stroke="#8f8f8f" stroke-dasharray="3 3"/>
+      <text x="320" y="23" font-size="11" fill="#b5b5b5" text-anchor="middle">real notch</text>
+    </g>
+  </defs>
+  <rect width="680" height="500" fill="#ffffff"/>
+
+  <g transform="translate(20 32)">
+    <text x="0" y="-10" font-size="14" font-weight="600" fill="#1a1a1a">A. Shelf below the menu bar</text>
+    <text x="640" y="-10" font-size="12" fill="#444444" text-anchor="end">covers 400 x 28 pt of the window, no menus or icons</text>
+    <use href="#screen"/>
+    <path d="M210 0H430V38H520V52a14 14 0 0 1-14 14H134a14 14 0 0 1-14-14V38H210Z" fill="#000000"/>
+    <use href="#notch"/>
+    <text x="320" y="57" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">The line being sung here</text>
+    <rect x="0" y="0" width="640" height="112" fill="none" stroke="#b9b5ab"/>
+  </g>
+
+  <g transform="translate(20 192)">
+    <text x="0" y="-10" font-size="14" font-weight="600" fill="#1a1a1a">B. One wider notch</text>
+    <text x="640" y="-10" font-size="12" fill="#444444" text-anchor="end">covers the same 400 x 28 pt, plus 90 pt of menu bar on each side</text>
+    <use href="#screen"/>
+    <path d="M120 0H520V52a14 14 0 0 1-14 14H134a14 14 0 0 1-14-14Z" fill="#000000"/>
+    <use href="#notch"/>
+    <text x="320" y="57" font-size="14" font-weight="600" fill="#ffffff" text-anchor="middle">The line being sung here</text>
+    <rect x="0" y="0" width="640" height="112" fill="none" stroke="#b9b5ab"/>
+  </g>
+
+  <g transform="translate(20 352)">
+    <text x="0" y="-10" font-size="14" font-weight="600" fill="#1a1a1a">C. Beside the notch</text>
+    <text x="640" y="-10" font-size="12" fill="#444444" text-anchor="end">covers no window, but cuts off a typical line</text>
+    <use href="#screen"/>
+    <path d="M210 0H577V24a14 14 0 0 1-14 14H224a14 14 0 0 1-14-14Z" fill="#000000"/>
+    <use href="#notch"/>
+    <text x="442" y="24" font-size="14" font-weight="600" fill="#ffffff">The line being s…</text>
+    <rect x="0" y="0" width="640" height="112" fill="none" stroke="#b9b5ab"/>
+  </g>
+
+  <text x="20" y="487" font-size="12" fill="#444444">To scale, x 580 to 1220 on your 1800 pt wide screen. Shown at full width, which most songs reach. All text is placeholder.</text>
+</svg>
