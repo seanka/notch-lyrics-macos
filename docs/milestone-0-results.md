@@ -14,7 +14,7 @@
 | Does Spotify announce pause and seek? | Pause yes, seek no | Log | Answered |
 | Does the panel stay out of full-screen apps? | Not with the planned setting. With `.fullScreenNone` you did not see it, but the log has one miss. | You and log | **Nearly: confirm in milestone 1** |
 | Does the permission prompt appear once and stay away? | Yes, through three rebuilds | You and log | Answered |
-| Does Spotify's position include the Bluetooth delay? | Unknown, only tried with wired headphones | | **Not tested** |
+| Does Spotify's position include the Bluetooth delay? | Unknown. You chose to skip the test and adjust by ear in milestone 1. | You | **Not tested** |
 
 ## 1. The look
 
@@ -92,7 +92,7 @@ The rounds are in the log but no longer on the page. The file was last saved abo
 
 What is at stake: macOS reports about 170 ms for your Bluetooth output. If Spotify's position does not allow for that, lyrics will run about 0.14 s earlier on headphones than on the speakers, on top of the 0.15 s lead they have on purpose.
 
-There are two ways to settle it: repeat the tapping with the Bluetooth headphones, after fixing that fault, or skip it and give milestone 1 an "earlier or later" setting for each pair of headphones, which you adjust by ear.
+**Your decision:** skip the tapping. Milestone 1 gets an "earlier or later" setting for each sound output, which you adjust by ear. I left the fault in the test app as it is, because nothing needs that page any more.
 
 ## Also measured
 
@@ -116,9 +116,9 @@ Yes, but not in size. It is still the same rough app and the same stop-or-go tri
 2. `.fullScreenNone` from launch, checked with Safari and one other app.
 3. Seeks are found by the once-a-second reading only.
 4. One failed reading is ignored, and every resume takes a fresh one.
-5. The Bluetooth delay has to be settled before the trial or adjustable during it. Otherwise the trial could blame the lyrics for a delay that is really the headphones.
+5. An "earlier or later" setting for each sound output, adjusted on the first day with your Bluetooth headphones. Otherwise the trial could blame the lyrics for a delay that is really the headphones.
 
 ## What is left for you
 
-- Bluetooth delay: tap again, or adjust it by ear in milestone 1
+- The Bluetooth setting, on the first day of milestone 1's trial
 - Your five songs, before milestone 2

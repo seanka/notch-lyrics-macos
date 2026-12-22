@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 22 December 2026: milestone 0 is done except for the Bluetooth test, a last check on full screen, and your five songs. The answers are in [docs/milestone-0-results.md](docs/milestone-0-results.md). Next step: milestone 1, which has not been started.
+Status, 22 December 2026: milestone 0 is done. Three things move on: the Bluetooth delay and a last check on full screen to milestone 1, and your five songs to milestone 2. The answers are in [docs/milestone-0-results.md](docs/milestone-0-results.md). Next step: milestone 1, which has not been started.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -24,7 +24,7 @@ This replaces something I suggested earlier: album art, and an island that expan
 |---|---|---|---|
 | 1 | Where the line goes | A, a shelf below the menu bar | Layout in section 4 |
 | 2 | Words lighting up as they are sung | Whole lines first, words later | Words are the first extra in milestone 5. Word timing is saved from the start. |
-| 3 | What you use most days | Bluetooth headphones | The sound delay is tested in milestone 0. Full-screen apps, external monitors and playback on other devices get no work in version 1. |
+| 3 | What you use most days | Bluetooth headphones | You adjust the sound delay by ear in milestone 1, once per pair of headphones. Full-screen apps, external monitors and playback on other devices get no work in version 1. |
 | 4 | What must be better than Dynamic Lyrics | Accuracy, staying out of the way, look and feel | The three goals below |
 | 4a | Look, chosen on your screen in milestone 0 | Moulded | Curved inner corners, soft spring when it opens and closes |
 | 4b | One line or two, chosen on your screen in milestone 0 | Two: the current line and the next one, dimmed | The shelf is 48 pt high instead of 28, so it covers more of the window below |
@@ -126,6 +126,7 @@ The drawing is from before milestone 0 and shows A with one line.
 - Show or hide lyrics
 - Wrong lyrics
 - Timing: earlier or later by 0.1 s, saved per song
+- This sound output: earlier or later by 0.05 s, saved per pair of headphones or speakers
 - Text size
 - Look up new songs online, on or off
 - Clear saved lyrics
@@ -191,7 +192,9 @@ A break is counted from the end of singing, which is known only from word timing
 
 ### Bluetooth
 
-*Measured:* macOS reports about 170 ms of delay for your current Bluetooth output and 27 ms for the built-in speakers. We don't know whether Spotify's position already allows for it. Milestone 0 could not settle that, because you had no Bluetooth headphones with you. The tap test in the test app comes before the milestone 1 trial. If the position does not allow for it, the app corrects for it on each output automatically.
+*Measured:* macOS reports about 170 ms of delay for your current Bluetooth output and 27 ms for the built-in speakers. We don't know whether Spotify's position already allows for it. If it does not, lyrics run about 0.14 s earlier on Bluetooth than on the speakers.
+
+Milestone 0 did not settle this, and you chose to skip the tap test. Instead, milestone 1 has an "earlier or later" setting for each sound output. It starts at zero, you adjust it by ear, and the app remembers it whenever that output is used. If you end up near the delay macOS reports, the app can fill in that value by itself for other headphones later.
 
 ### Choosing lyrics
 
@@ -258,13 +261,13 @@ Done when each of these has a written answer. A tick means it passed. Details ar
 - [x] Does Spotify send a notification on pause and on seek? **On pause yes, on seek no.**
 - [ ] Does the panel stay out of full-screen apps? **Not with the planned setting. With `.fullScreenNone` you did not see it, but the log has one miss, so milestone 1 checks again.**
 - [x] Does the permission prompt appear once, and stay away after three rebuilds? **Yes.**
-- [ ] Does Spotify's position already include the Bluetooth delay? With each pair of headphones you use, play the same 30 seconds of a song with a clear beat on the speakers, then on Bluetooth, and tap a key on ten beats each time. If the Bluetooth taps come about 0.14 s later, the app must correct for it. **Not tested on Bluetooth yet.**
+- [ ] Does Spotify's position already include the Bluetooth delay? With each pair of headphones you use, play the same 30 seconds of a song with a clear beat on the speakers, then on Bluetooth, and tap a key on ten beats each time. If the Bluetooth taps come about 0.14 s later, the app must correct for it. **Not tested. You chose to skip it and adjust by ear in milestone 1.**
 
 ### Milestone 1: rough but real
 
-The current and next line under the notch in the Moulded look, exact lookup, one width per song, long lines split into phrases, closing in long breaks, three text sizes, fade near the pointer, hiding while the microphone is in use, show/hide shortcut, permission window, event log and a minimal menu. Also the Bluetooth correction, if the tap test shows it is needed.
+The current and next line under the notch in the Moulded look, exact lookup, one width per song, long lines split into phrases, closing in long breaks, three text sizes, fade near the pointer, hiding while the microphone is in use, show/hide shortcut, permission window, event log and a minimal menu. Also the "earlier or later" setting for each sound output.
 
-First, about 5 minutes with your headphones: the tap test left over from milestone 0. Without it, lyrics that run early on Bluetooth could spoil the trial.
+On the first day with your Bluetooth headphones, adjust that setting before you judge anything else. Otherwise lyrics that run early could spoil the trial.
 
 Known gaps during this trial: no search fallback and only basic matching, so some songs will show nothing or the wrong lyrics. Judge the strip, not the lyrics.
 
@@ -274,6 +277,7 @@ Done when:
 - [ ] You can click a browser tab under the shelf 20 times and hit it first time. Dragging a tab there makes the shelf fade.
 - [ ] The shelf stays out of full-screen Safari and one other full-screen app, ten visits in a row, with nothing changed after launch.
 - [ ] A single failed reading never hides or resets the lyrics.
+- [ ] On your Bluetooth headphones, you have adjusted the setting until lyrics fit as well as on the speakers. It is still there after disconnecting and reconnecting, and the speakers keep their own. The value you ended on is written down.
 - [ ] Typing in another app is never interrupted.
 - [ ] Quitting Spotify never makes it relaunch.
 - [ ] Lyrics hide in one real call in each call app you use, muted and unmuted.
@@ -364,7 +368,7 @@ Lyrics text never goes into the repository. Test files use real timestamps with 
 |---|---|---|
 | Which timing to trust | Milestone 0: word timing, on all three songs | Reverse the rule, or mark more songs unsure |
 | Pause and seek notifications | Milestone 0: pause yes, seek no | Accepted: a seek can show the wrong line for up to about 1 s |
-| Bluetooth delay | **Not tested yet.** Before the milestone 1 trial | Correct it on each output |
+| Bluetooth delay | Milestone 1, by ear. The tap test was skipped. | You set it once per pair of headphones |
 | Staying out of full-screen apps | Milestone 1. The first setting failed, `.fullScreenNone` looks right. | Detect full screen by the missing Dock window. Only tried with Safari. |
 | Why Spotify sometimes looks closed for a second | Milestone 1, from the event log | Ignore it for up to 5 s, as planned |
 | Whether you accept the strip, now two lines high | Milestone 1 | Change the layout or stop |
