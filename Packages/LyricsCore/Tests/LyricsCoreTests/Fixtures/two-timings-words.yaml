@@ -1,0 +1,496 @@
+version: '1.0'
+metadata:
+  title: Invented Title
+  artist: Invented Artist
+  album: Invented Album
+  duration_ms: 200000
+  instrumental: false
+lines:
+- text: lamp seven velvet silver
+  start_ms: 720
+  end_ms: 3321
+  words:
+  - text: 'lamp '
+    start_ms: 720
+  - text: 'seven '
+    start_ms: 1417
+  - text: 'velvet '
+    start_ms: 2160
+  - text: silver
+    start_ms: 3089
+- text: quiet signal winter river harbour station ladder paper
+  start_ms: 6050
+  end_ms: 9997
+  words:
+  - text: 'quiet '
+    start_ms: 6050
+  - text: 'signal '
+    start_ms: 6282
+  - text: 'winter '
+    start_ms: 6816
+  - text: 'river '
+    start_ms: 7303
+  - text: 'harbour '
+    start_ms: 7628
+  - text: 'station '
+    start_ms: 8952
+  - text: 'ladder '
+    start_ms: 9533
+  - text: paper
+    start_ms: 9904
+- text: under candle copper little amber
+  start_ms: 12520
+  end_ms: 15399
+  words:
+  - text: 'under '
+    start_ms: 12520
+  - text: 'candle '
+    start_ms: 14098
+  - text: 'copper '
+    start_ms: 14400
+  - text: 'little '
+    start_ms: 14842
+  - text: amber
+    start_ms: 15306
+- text: button morning garden meadow
+  start_ms: 15460
+  end_ms: 17085
+  words:
+  - text: 'button '
+    start_ms: 15460
+  - text: 'morning '
+    start_ms: 16017
+  - text: 'garden '
+    start_ms: 16389
+  - text: meadow
+    start_ms: 16853
+- text: window orange pocket lamp seven velvet
+  start_ms: 18310
+  end_ms: 20817
+  words:
+  - text: 'window '
+    start_ms: 18310
+  - text: 'orange '
+    start_ms: 19099
+  - text: 'pocket '
+    start_ms: 19401
+  - text: 'lamp '
+    start_ms: 19749
+  - text: 'seven '
+    start_ms: 20353
+  - text: velvet
+    start_ms: 20771
+- text: silver quiet signal winter
+  start_ms: 25590
+  end_ms: 27633
+  words:
+  - text: 'silver '
+    start_ms: 25590
+  - text: 'quiet '
+    start_ms: 26240
+  - text: 'signal '
+    start_ms: 26797
+  - text: winter
+    start_ms: 27262
+- text: river harbour station ladder paper under
+  start_ms: 30750
+  end_ms: 34790
+  words:
+  - text: 'river '
+    start_ms: 30750
+  - text: 'harbour '
+    start_ms: 31097
+  - text: 'station '
+    start_ms: 32235
+  - text: 'ladder '
+    start_ms: 33536
+  - text: 'paper '
+    start_ms: 34372
+  - text: under
+    start_ms: 34790
+- text: candle copper little amber button
+  start_ms: 37490
+  end_ms: 39255
+  words:
+  - text: 'candle '
+    start_ms: 37490
+  - text: 'copper '
+    start_ms: 37954
+  - text: 'little '
+    start_ms: 38187
+  - text: 'amber '
+    start_ms: 38558
+  - text: button
+    start_ms: 39255
+- text: morning garden meadow window
+  start_ms: 40400
+  end_ms: 42072
+  words:
+  - text: 'morning '
+    start_ms: 40400
+  - text: 'garden '
+    start_ms: 40864
+  - text: 'meadow '
+    start_ms: 41236
+  - text: window
+    start_ms: 42002
+- text: orange pocket lamp seven velvet silver
+  start_ms: 43250
+  end_ms: 46501
+  words:
+  - text: 'orange '
+    start_ms: 43250
+  - text: 'pocket '
+    start_ms: 44202
+  - text: 'lamp '
+    start_ms: 44457
+  - text: 'seven '
+    start_ms: 45154
+  - text: 'velvet '
+    start_ms: 45665
+  - text: silver
+    start_ms: 46269
+- text: quiet signal winter river harbour station
+  start_ms: 49540
+  end_ms: 53859
+  words:
+  - text: 'quiet '
+    start_ms: 49540
+  - text: 'signal '
+    start_ms: 49772
+  - text: 'winter '
+    start_ms: 51165
+  - text: 'river '
+    start_ms: 51583
+  - text: 'harbour '
+    start_ms: 52651
+  - text: station
+    start_ms: 53510
+- text: ladder paper under candle copper little
+  start_ms: 55240
+  end_ms: 59048
+  words:
+  - text: 'ladder '
+    start_ms: 55240
+  - text: 'paper '
+    start_ms: 55797
+  - text: 'under '
+    start_ms: 57028
+  - text: 'candle '
+    start_ms: 57516
+  - text: 'copper '
+    start_ms: 58119
+  - text: little
+    start_ms: 58746
+- text: amber button morning garden meadow window orange
+  start_ms: 60540
+  end_ms: 64952
+  words:
+  - text: 'amber '
+    start_ms: 60540
+  - text: 'button '
+    start_ms: 61376
+  - text: 'morning '
+    start_ms: 62141
+  - text: 'garden '
+    start_ms: 62537
+  - text: 'meadow '
+    start_ms: 63581
+  - text: 'window '
+    start_ms: 63976
+  - text: orange
+    start_ms: 64487
+- text: pocket lamp seven velvet
+  start_ms: 65840
+  end_ms: 67884
+  words:
+  - text: 'pocket '
+    start_ms: 65840
+  - text: 'lamp '
+    start_ms: 66444
+  - text: 'seven '
+    start_ms: 66816
+  - text: velvet
+    start_ms: 67419
+- text: silver quiet signal winter
+  start_ms: 71280
+  end_ms: 74031
+  words:
+  - text: 'silver '
+    start_ms: 71280
+  - text: 'quiet '
+    start_ms: 71883
+  - text: 'signal '
+    start_ms: 72348
+  - text: winter
+    start_ms: 73184
+- text: river harbour station ladder paper under candle copper little amber
+  start_ms: 76940
+  end_ms: 81955
+  words:
+  - text: 'river '
+    start_ms: 76940
+  - text: 'harbour '
+    start_ms: 77821
+  - text: 'station '
+    start_ms: 78402
+  - text: 'ladder '
+    start_ms: 79076
+  - text: 'paper '
+    start_ms: 79540
+  - text: 'under '
+    start_ms: 80051
+  - text: 'candle '
+    start_ms: 80655
+  - text: 'copper '
+    start_ms: 80887
+  - text: 'little '
+    start_ms: 81351
+  - text: amber
+    start_ms: 81816
+- text: button morning garden meadow window
+  start_ms: 82610
+  end_ms: 85118
+  words:
+  - text: 'button '
+    start_ms: 82610
+  - text: 'morning '
+    start_ms: 82935
+  - text: 'garden '
+    start_ms: 83840
+  - text: 'meadow '
+    start_ms: 84282
+  - text: window
+    start_ms: 84747
+- text: orange pocket lamp seven velvet
+  start_ms: 88070
+  end_ms: 90113
+  words:
+  - text: 'orange '
+    start_ms: 88070
+  - text: 'pocket '
+    start_ms: 88488
+  - text: 'lamp '
+    start_ms: 88766
+  - text: 'seven '
+    start_ms: 89695
+  - text: velvet
+    start_ms: 89974
+- text: silver quiet signal winter
+  start_ms: 102520
+  end_ms: 105064
+  words:
+  - text: 'silver '
+    start_ms: 102520
+  - text: 'quiet '
+    start_ms: 102984
+  - text: 'signal '
+    start_ms: 103356
+  - text: winter
+    start_ms: 103821
+- text: river harbour station ladder paper under candle
+  start_ms: 107820
+  end_ms: 111536
+  words:
+  - text: 'river '
+    start_ms: 107820
+  - text: 'harbour '
+    start_ms: 108192
+  - text: 'station '
+    start_ms: 109074
+  - text: 'ladder '
+    start_ms: 110049
+  - text: 'paper '
+    start_ms: 110328
+  - text: 'under '
+    start_ms: 110885
+  - text: candle
+    start_ms: 111536
+- text: copper little amber button morning
+  start_ms: 113740
+  end_ms: 116851
+  words:
+  - text: 'copper '
+    start_ms: 113740
+  - text: 'little '
+    start_ms: 114065
+  - text: 'amber '
+    start_ms: 115992
+  - text: 'button '
+    start_ms: 116479
+  - text: morning
+    start_ms: 116851
+- text: garden meadow window orange pocket lamp seven
+  start_ms: 118360
+  end_ms: 122075
+  words:
+  - text: 'garden '
+    start_ms: 118360
+  - text: 'meadow '
+    start_ms: 118685
+  - text: 'window '
+    start_ms: 119335
+  - text: 'orange '
+    start_ms: 119800
+  - text: 'pocket '
+    start_ms: 120496
+  - text: 'lamp '
+    start_ms: 121472
+  - text: seven
+    start_ms: 122075
+- text: velvet silver quiet signal
+  start_ms: 123970
+  end_ms: 127430
+  words:
+  - text: 'velvet '
+    start_ms: 123970
+  - text: 'silver '
+    start_ms: 124574
+  - text: 'quiet '
+    start_ms: 125085
+  - text: signal
+    start_ms: 125549
+- text: winter river harbour station ladder
+  start_ms: 129590
+  end_ms: 131865
+  words:
+  - text: 'winter '
+    start_ms: 129590
+  - text: 'river '
+    start_ms: 130309
+  - text: 'harbour '
+    start_ms: 130658
+  - text: 'station '
+    start_ms: 131262
+  - text: ladder
+    start_ms: 131865
+- text: paper under candle copper little amber button
+  start_ms: 135080
+  end_ms: 139259
+  words:
+  - text: 'paper '
+    start_ms: 135080
+  - text: 'under '
+    start_ms: 135730
+  - text: 'candle '
+    start_ms: 136450
+  - text: 'copper '
+    start_ms: 137169
+  - text: 'little '
+    start_ms: 137588
+  - text: 'amber '
+    start_ms: 138586
+  - text: button
+    start_ms: 139073
+- text: morning garden meadow window orange
+  start_ms: 140520
+  end_ms: 143587
+  words:
+  - text: 'morning '
+    start_ms: 140520
+  - text: 'garden '
+    start_ms: 141124
+  - text: 'meadow '
+    start_ms: 141681
+  - text: 'window '
+    start_ms: 142424
+  - text: orange
+    start_ms: 142889
+- text: pocket lamp seven velvet
+  start_ms: 145820
+  end_ms: 148128
+  words:
+  - text: 'pocket '
+    start_ms: 145820
+  - text: 'lamp '
+    start_ms: 146447
+  - text: 'seven '
+    start_ms: 146888
+  - text: velvet
+    start_ms: 147352
+- text: silver quiet signal winter
+  start_ms: 151180
+  end_ms: 154240
+  words:
+  - text: 'silver '
+    start_ms: 151180
+  - text: 'quiet '
+    start_ms: 151691
+  - text: 'signal '
+    start_ms: 152898
+  - text: winter
+    start_ms: 153455
+- text: river harbour station ladder paper under candle copper little amber
+  start_ms: 156980
+  end_ms: 161531
+  words:
+  - text: 'river '
+    start_ms: 156980
+  - text: 'harbour '
+    start_ms: 157352
+  - text: 'station '
+    start_ms: 157956
+  - text: 'ladder '
+    start_ms: 158652
+  - text: 'paper '
+    start_ms: 159024
+  - text: 'under '
+    start_ms: 159488
+  - text: 'candle '
+    start_ms: 159860
+  - text: 'copper '
+    start_ms: 160463
+  - text: 'little '
+    start_ms: 161067
+  - text: amber
+    start_ms: 161531
+- text: button morning garden meadow window
+  start_ms: 162600
+  end_ms: 165468
+  words:
+  - text: 'button '
+    start_ms: 162600
+  - text: 'morning '
+    start_ms: 163226
+  - text: 'garden '
+    start_ms: 163830
+  - text: 'meadow '
+    start_ms: 164434
+  - text: window
+    start_ms: 164736
+- text: orange pocket lamp seven velvet
+  start_ms: 168100
+  end_ms: 170468
+  words:
+  - text: 'orange '
+    start_ms: 168100
+  - text: 'pocket '
+    start_ms: 168796
+  - text: 'lamp '
+    start_ms: 169168
+  - text: 'seven '
+    start_ms: 170004
+  - text: velvet
+    start_ms: 170376
+- text: silver quiet signal
+  start_ms: 182060
+  end_ms: 185403
+  words:
+  - text: 'silver '
+    start_ms: 182060
+  - text: 'quiet '
+    start_ms: 184335
+  - text: signal
+    start_ms: 184939
+- text: winter river
+  start_ms: 187630
+  end_ms: 188660
+  words:
+  - text: 'winter '
+    start_ms: 187630
+  - text: river
+    start_ms: 188302
+plain: |-
+  invented words only
+
+  - text: not a real entry
