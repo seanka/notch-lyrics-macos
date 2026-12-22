@@ -26,12 +26,12 @@
 
 | Event | What the shelf did |
 |---|---|
-| Normal playback | The right line in 6,297 comparisons over 23 phrases, apart from the two moments below |
+| Normal playback | The right line in 6,380 comparisons over 23 phrases, apart from the two moments below |
 | Spotify looks closed for 1 s | Nothing changed |
-| Seek | Wrong line for 0.55 s |
-| Pause | Closed after about 3 s: up to 1 s to notice, then the planned 2 s |
-| Resume | Back after 0.91 s |
-| Next song | Noticed after 0.5 s, new lyrics 1.8 s later |
+| Seek | Wrong line for 0.56 s |
+| Pause | Closed after 2.4 s: 0.4 s to notice, then the planned 2 s |
+| Resume | Back after 0.87 s |
+| Next song | Noticed after 0.4 s, new lyrics 1.7 s later |
 
 The stand-in announces nothing, so these are the slow cases. The real Spotify nearly always announces pauses, resumes and song changes, and the app then reads at once. It never announces seeks, so expect up to about 1 s there.
 
