@@ -1,0 +1,43 @@
+name: NotchLyrics
+
+options:
+  bundleIdPrefix: dev.notchlyrics
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+
+packages:
+  LyricsCore:
+    path: Packages/LyricsCore
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    # macOS remembers the Spotify permission by signing identity and bundle ID, so both are fixed here.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: Apple Development
+    DEVELOPMENT_TEAM: ""
+    ENABLE_HARDENED_RUNTIME: NO
+    ENABLE_APP_SANDBOX: NO
+
+targets:
+  # The milestone 0 test app. It is thrown away once the questions in PLAN.md are answered.
+  NotchLyricsLab:
+    type: application
+    platform: macOS
+    sources: Lab/Sources
+    dependencies:
+      - package: LyricsCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.notchlyrics.lab
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: Lab/Info.plist
+      properties:
+        CFBundleDisplayName: Notch Lyrics Lab
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        NSAppleEventsUsageDescription: Notch Lyrics reads which song is playing in Spotify and how far along it is. It never controls playback.
