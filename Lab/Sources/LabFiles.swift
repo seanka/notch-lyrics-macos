@@ -12,6 +12,9 @@ nonisolated struct Answers: Codable, Sendable {
     var signals: [Signal] = []
     var timing: [String: TimingAnswer] = [:]
     var shelfInFullScreen: Bool?
+    /// Was the shelf visible over a full-screen app? One answer per setting tried after the planned one failed.
+    var fullScreenTries: [String: Bool]?
+    var showsNextLine: Bool?
     var taps: [TapRound] = []
 
     struct Launch: Codable, Sendable {

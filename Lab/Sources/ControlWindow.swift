@@ -166,6 +166,15 @@ private struct LookPage: View {
         .onAppear { shown = model.answers.look ?? .quiet }
         .onChange(of: shown) { model.stage.setLook(shown) }
 
+        Picker("Lines", selection: Binding { model.stage.shelf?.showsNextLine ?? true } set: { model.choose(nextLine: $0) }) {
+            Text("Two: this line and the next one").tag(true)
+            Text("One: only this line").tag(false)
+        }
+        .pickerStyle(.radioGroup)
+        if model.answers.showsNextLine == nil {
+            Button("Keep two lines") { model.choose(nextLine: true) }
+        }
+
         HStack {
             Toggle("Change lines by itself", isOn: Bindable(model.stage).changesPlaceholders)
             Button("Next line") { model.stage.nextPlaceholder() }
@@ -276,7 +285,7 @@ private struct TimingPage: View {
             model.song = TestSong.all.first { $0.id == id } ?? model.song
         }) {
             ForEach(TestSong.all) { song in
-                Text(model.answers.timing[song.id]?.verdict == nil ? song.title : "\(song.title) (answered)").tag(song.id)
+                Text(model.answers.timing[song.id]?.verdict == nil ? song.id : "\(song.id) (answered)").tag(song.id)
             }
         }
         .fixedSize()
@@ -308,6 +317,9 @@ private struct TimingPage: View {
             Text("First line: A at \(first(a: true)), B at \(first(a: false)). Listen to a few lines, and also somewhere in the middle.")
                 .monospacedDigit()
 
+            if model.song.otherRecordID != nil {
+                Text("These two are less than half a second apart. A line should appear just before it is sung, never after.")
+            }
             Text("Which one is right?")
             HStack {
                 verdict("A", .a)
@@ -346,14 +358,34 @@ private struct FullScreenPage: View {
     @Bindable var model: LabModel
 
     var body: some View {
-        Text("The shelf is showing invented lines. It should stay on the desktop and out of full-screen apps.")
-        Text("1. Make a window of another app full screen, for example Safari, with Control-Command-F or the green button.")
-        Text("2. Look at the top middle of the screen for a few seconds.")
-        Text("3. Leave full screen the same way and come back here.")
-        Text("Changes of desktop noticed: \(model.spaceChanges). Shelf gone after a change: \(model.timesOffScreen).")
+        Text("The shelf should stay on the desktop and out of full-screen apps. With the planned setting it was visible over Safari, so here are three others to try.")
+        Text("1. Make Safari full screen with Control-Command-F, and leave it that way.")
+        Text("2. Come back here with Control-Left Arrow, or swipe with three fingers.")
+        Text("3. Select a setting, go to Safari, look at the top middle for 3 seconds, come back, and answer.")
+        Picker("Setting", selection: Binding { model.stage.fullScreenSetting } set: { model.stage.fullScreenSetting = $0 }) {
+            Text("Choose one").tag(FullScreenSetting.planned)
+            ForEach(Array(Self.tries.enumerated()), id: \.element) { index, setting in
+                Text("Setting \(index + 1)").tag(setting)
+            }
+        }
+        .pickerStyle(.segmented)
+        .fixedSize()
+        if let index = Self.tries.firstIndex(of: model.stage.fullScreenSetting) {
+            YesNo(question: "Setting \(index + 1): was the shelf visible over Safari?", answer: answer(Self.tries[index]))
+        }
+        Text("Answered: \(model.answers.fullScreenTries?.count ?? 0) of \(Self.tries.count)")
             .foregroundStyle(.secondary)
             .monospacedDigit()
-        YesNo(question: "Was the shelf visible over the full-screen app?", answer: $model.answers.shelfInFullScreen)
+    }
+
+    private static let tries: [FullScreenSetting] = [.fullScreenNone, .lowerLevel, .followMenuBar]
+
+    private func answer(_ setting: FullScreenSetting) -> Binding<Bool?> {
+        Binding {
+            model.answers.fullScreenTries?[setting.rawValue]
+        } set: {
+            model.answers.fullScreenTries = (model.answers.fullScreenTries ?? [:]).merging([setting.rawValue: $0].compactMapValues(\.self)) { $1 }
+        }
     }
 }
 
@@ -465,7 +497,7 @@ private struct ResultsPage: View {
             if let look = model.answers.look { row("Look", look.name) }
             ForEach(TestSong.all) { song in
                 if let answer = model.answers.timing[song.id], let verdict = answer.verdict {
-                    row(song.title, "\(describe(verdict)) (A was the \(answer.aIsWords ? "word" : "line") timing)")
+                    row(song.id, "\(describe(verdict)) (A was the \(answer.aIsWords ? song.timingNames.0 : song.timingNames.1))")
                 }
             }
             if let visible = model.answers.shelfInFullScreen { row("Full screen", visible ? "shelf was visible" : "shelf stayed away") }

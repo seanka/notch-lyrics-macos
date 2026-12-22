@@ -2,6 +2,20 @@ import AppKit
 import LyricsCore
 import SwiftUI
 
+/// Ways of keeping the shelf out of full-screen apps.
+nonisolated enum FullScreenSetting: String, CaseIterable, Codable, Identifiable, Sendable {
+    /// The settings in PLAN.md: every desktop, and no `fullScreenAuxiliary`.
+    case planned
+    /// Also tell macOS that this window does not belong with full-screen windows.
+    case fullScreenNone
+    /// Just above the menu bar and not three levels above it. Full-screen apps may cover that level.
+    case lowerLevel
+    /// Take the shelf away ourselves whenever the menu bar is not on screen.
+    case followMenuBar
+
+    var id: Self { self }
+}
+
 /// Owns the window under the notch and decides what it shows: nothing, placeholder lines, or a song.
 @Observable
 final class Stage {
@@ -78,6 +92,46 @@ final class Stage {
         return windows.contains { $0[kCGWindowNumber as String] as? Int == number }
     }
 
+    var fullScreenSetting = FullScreenSetting.planned {
+        didSet { applyFullScreenSetting() }
+    }
+
+    private func applyFullScreenSetting() {
+        guard let panel else { return }
+        let menuBar = Int(CGWindowLevelForKey(.mainMenuWindow))
+        panel.level = NSWindow.Level(menuBar + (fullScreenSetting == .lowerLevel ? 1 : 3))
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
+        if fullScreenSetting == .fullScreenNone { panel.collectionBehavior.insert(.fullScreenNone) }
+        // macOS decides where a window belongs when it is shown.
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+        followMenuBar()
+    }
+
+    /// The menu bar is a window of its own, so its absence from the screen gives away a full-screen app.
+    var menuBarIsOnScreen: Bool {
+        windowsAtTheTop().contains { $0.layer == Int(CGWindowLevelForKey(.mainMenuWindow)) && $0.frame.minY == 0 }
+    }
+
+    func followMenuBar() {
+        guard fullScreenSetting == .followMenuBar, scene != .empty, let panel else { return }
+        let wanted = menuBarIsOnScreen
+        if wanted, !panel.isVisible { panel.orderFrontRegardless() }
+        if !wanted, panel.isVisible { panel.orderOut(nil) }
+    }
+
+    /// Wide windows that touch the menu bar area. Owner, layer and frame can be read without any permission.
+    func windowsAtTheTop() -> [(owner: String, layer: Int, frame: CGRect)] {
+        let windows = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[String: Any]] ?? []
+        return windows.compactMap { window in
+            guard let bounds = window[kCGWindowBounds as String] as? NSDictionary,
+                  let frame = CGRect(dictionaryRepresentation: bounds), frame.minY < 39, frame.width >= 1000 else { return nil }
+            return (window[kCGWindowOwnerName as String] as? String ?? "?", window[kCGWindowLayer as String] as? Int ?? 0, frame)
+        }
+    }
+
+    var isReportedVisible: Bool { panel?.occlusionState.contains(.visible) ?? false }
+
     // MARK: Scenes
 
     func clear() {
@@ -102,7 +156,11 @@ final class Stage {
 
     func nextPlaceholder() {
         placeholder = (placeholder + 1) % Self.placeholders.count
-        shelf?.show(Self.placeholders[placeholder])
+        showPlaceholder()
+    }
+
+    private func showPlaceholder() {
+        shelf?.show(Self.placeholders[placeholder], next: Self.placeholders[(placeholder + 1) % Self.placeholders.count])
     }
 
     func toggleShelf() {
@@ -112,7 +170,7 @@ final class Stage {
     private func playPlaceholders() {
         script?.cancel()
         shelf?.fitWidth(to: Self.placeholders)
-        shelf?.show(Self.placeholders[placeholder])
+        showPlaceholder()
         shelf?.isOpen = true
         guard changesPlaceholders else { return }
         script = Task {
@@ -154,15 +212,17 @@ final class Stage {
                 let index = lyrics.lineIndex(at: position + Self.lead)
                 if let index {
                     if index != shownLine {
-                        shelf.show(lyrics.lines[index].text, fading: shownLine != nil)
+                        // Slide only from one line to the one after it. Anything else is a jump.
+                        shelf.show(lyrics.lines[index].text, next: text(index + 1, in: lyrics),
+                                   fading: index == (shownLine ?? -1) + 1)
                         shownLine = index
                         if let due { noteLateness(now - due) }
                     }
                     shelf.isOpen = true
                 } else {
                     let first = lyrics.lines.first?.start ?? .infinity
+                    shelf.show("", next: text(0, in: lyrics), fading: false)
                     shelf.isOpen = position >= first - Self.opensBefore
-                    if !shelf.isOpen { shelf.show("", fading: false) }
                 }
 
                 let next = nextChange(after: index, position: position, in: lyrics)
@@ -171,6 +231,10 @@ final class Stage {
                 guard await pause(max(time - PlaybackMonitor.now, 0.001)) else { return }
             }
         }
+    }
+
+    private func text(_ index: Int, in lyrics: SyncedLyrics) -> String {
+        lyrics.lines.indices.contains(index) ? lyrics.lines[index].text : ""
     }
 
     private func nextChange(after index: Int?, position: Double, in lyrics: SyncedLyrics) -> Double? {

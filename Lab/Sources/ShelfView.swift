@@ -55,12 +55,13 @@ nonisolated struct NotchGeometry: Equatable, Sendable {
     var centre: CGFloat
     var screenTop: CGFloat
 
-    static let shelfHeight: CGFloat = 28
+    static let oneLineHeight: CGFloat = 28
+    static let twoLineHeight: CGFloat = 48
     static let widestShelf: CGFloat = 400
     static let textPadding: CGFloat = 18
 
     var windowFrame: CGRect {
-        let height = notch.height + Self.shelfHeight
+        let height = notch.height + Self.twoLineHeight
         return CGRect(x: centre - Self.widestShelf / 2, y: screenTop - height, width: Self.widestShelf, height: height)
     }
 
@@ -84,8 +85,10 @@ final class ShelfModel {
     var isOpen = false
     /// Fixed for a whole song, so the shelf does not change size with every line.
     var width = NotchGeometry.widestShelf
+    var showsNextLine = true
     private(set) var text = ""
-    /// Changes with every line, even if two lines have the same text.
+    private(set) var next = ""
+    /// Goes up by one per line, so the next line keeps its identity when it becomes the current one.
     private(set) var lineNumber = 0
     private(set) var fadesBetweenLines = true
 
@@ -93,10 +96,14 @@ final class ShelfModel {
         self.geometry = geometry
     }
 
-    func show(_ text: String, fading: Bool = true) {
+    var height: CGFloat { showsNextLine ? NotchGeometry.twoLineHeight : NotchGeometry.oneLineHeight }
+
+    func show(_ text: String, next: String, fading: Bool = true) {
         fadesBetweenLines = fading
         self.text = text
-        lineNumber += 1
+        self.next = next
+        // After a jump, neither old line may slide into a new place.
+        lineNumber += fading ? 1 : 2
     }
 
     /// One width for all of `lines`, between the width of the notch and the widest shelf.
@@ -119,33 +126,55 @@ struct ShelfView: View {
         return model.isOpen ? .spring(response: 0.38, dampingFraction: 0.82) : .easeInOut(duration: 0.28)
     }
 
+    private struct Row: Identifiable {
+        var id: Int
+        var text: String
+        var isNext: Bool
+    }
+
+    /// The current line, and the next one if wanted. When lines slide, the next line moves up and becomes
+    /// the current one. Otherwise each place gets a new view, which fades in where it is.
+    private var rows: [Row] {
+        let number = model.lineNumber
+        var rows = [Row(id: slides ? number : 2 * number, text: model.text, isNext: false)]
+        if model.showsNextLine {
+            rows.append(Row(id: slides ? number + 1 : 2 * number + 1, text: model.next, isNext: true))
+        }
+        return rows
+    }
+
     var body: some View {
         ZStack(alignment: .top) {
             ShelfShape(
                 notch: model.geometry.notch,
                 width: isGrown ? model.width : model.geometry.notch.width,
-                drop: isGrown ? NotchGeometry.shelfHeight : 0,
+                drop: isGrown ? model.height : 0,
                 innerRadius: model.look.isMoulded ? 12 : 0
             )
             .fill(.black)
 
-            // Both lines sit in this stack for a moment while one fades into the other.
-            ZStack {
-                Text(model.text)
-                    .font(.system(size: Look.textSize, weight: .semibold, design: model.look.design))
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-                    .id(model.lineNumber)
-                    .transition(.opacity)
+            ZStack(alignment: .top) {
+                ForEach(rows) { row in
+                    Text(row.text)
+                        .font(.system(size: Look.textSize, weight: .semibold, design: model.look.design))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .frame(height: 18)
+                        .scaleEffect(row.isNext ? 0.86 : 1)
+                        .opacity(row.isNext ? 0.6 : 1)
+                        .offset(y: row.isNext ? 19 : 0)
+                        .transition(.asymmetric(insertion: .opacity,
+                                                removal: slides ? .opacity.combined(with: .offset(y: -8)) : .opacity))
+                }
             }
-            .animation(model.fadesBetweenLines ? .easeInOut(duration: 0.18) : nil, value: model.lineNumber)
-            .frame(width: model.width - 2 * NotchGeometry.textPadding, height: NotchGeometry.shelfHeight)
-            .offset(y: model.geometry.notch.height)
+            .animation(model.fadesBetweenLines ? .easeInOut(duration: slides ? 0.24 : 0.18) : nil, value: model.lineNumber)
+            .frame(width: model.width - 2 * NotchGeometry.textPadding, height: model.height - 5, alignment: .top)
+            .offset(y: model.geometry.notch.height + 5)
             .opacity(model.isOpen ? 1 : 0)
             .animation(.easeOut(duration: model.isOpen ? 0.18 : 0.10).delay(model.isOpen && slides ? 0.12 : 0), value: model.isOpen)
         }
-        .frame(width: NotchGeometry.widestShelf, height: model.geometry.notch.height + NotchGeometry.shelfHeight, alignment: .top)
+        .frame(width: NotchGeometry.widestShelf, height: model.geometry.windowFrame.height, alignment: .top)
         // A closed moulded shelf has shrunk back into the notch, where black on black cannot be seen.
         .opacity(model.isOpen || slides ? 1 : 0)
         .animation(openAndClose, value: model.isOpen)
@@ -173,7 +202,7 @@ nonisolated struct ShelfShape: Shape {
         let bottom = notch.height + drop
         let inner = min(innerRadius, half - notchHalf)
         // The real notch has rounded bottom corners of about 9.5 pt. A closed shelf has to stay inside them.
-        let opening = min(drop / NotchGeometry.shelfHeight, 1)
+        let opening = min(drop / NotchGeometry.oneLineHeight, 1)
         let corner = 9.5 + (14 - 9.5) * opening
 
         var path = Path()

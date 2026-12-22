@@ -10,13 +10,20 @@ nonisolated struct TestSong: Identifiable, Sendable {
     var artist: String
     var hint: String
     var recordID: Int
+    /// A second record, if the check compares the word timings of two records and not the two in one.
+    var otherRecordID: Int?
+    var name: String?
 
-    var id: String { title }
+    var id: String { name ?? title }
+    /// What the results call the timings: `LyricsRecord.words` first, then `LyricsRecord.lines`.
+    var timingNames: (String, String) { otherRecordID == nil ? ("word timing", "line timing") : ("236 s record", "235 s record") }
 
     static let all = [
         TestSong(title: "Satu Bulan", artist: "Bernadya", hint: "3:20 long", recordID: 6_632_690),
         TestSong(title: "Love Story", artist: "Taylor Swift", hint: "the original from Fearless, not Taylor's Version",
                  recordID: 8202),
+        TestSong(title: "Love Story", artist: "Taylor Swift", hint: "the same version as before, 3:56 long",
+                 recordID: 8202, otherRecordID: 39_612_131, name: "Love Story, closer match"),
         TestSong(title: "Hati-Hati di Jalan", artist: "Tulus", hint: "from Manusia, 4:02 long", recordID: 34_314_975),
     ]
 
@@ -99,6 +106,7 @@ final class LabModel {
         monitor = PlaybackMonitor(log: log)
         stage = Stage(monitor: monitor, log: log)
         stage.setLook(answers.look ?? .quiet)
+        stage.shelf?.showsNextLine = answers.showsNextLine ?? true
         monitor.clockChanged = { [weak self] jumped in
             self?.stage.followClock(jumped: jumped)
             if jumped { self?.showSong() }
@@ -121,8 +129,9 @@ final class LabModel {
         }
         Task {
             while true {
-                _ = try? await Task.sleep(for: .seconds(1))
+                _ = try? await Task.sleep(for: .milliseconds(500))
                 refreshSurroundings()
+                stage.followMenuBar()
             }
         }
         NSWorkspace.shared.notificationCenter.addObserver(
@@ -162,6 +171,7 @@ final class LabModel {
     private func enter(_ check: Check) {
         log.add("check", ["name": check.title])
         cancelTaps()
+        if check != .fullScreen { stage.fullScreenSetting = .planned }
         monitor.interval = check == .signals ? 0.1 : 1
         monitor.readNow()
         guard notchIsClear else { return stage.clear() }
@@ -178,17 +188,23 @@ final class LabModel {
         log.add("look chosen", ["look": look.rawValue])
     }
 
+    func choose(nextLine: Bool) {
+        stage.shelf?.showsNextLine = nextLine
+        answers.showsNextLine = nextLine
+        log.add("lines chosen", ["next": nextLine])
+    }
+
     func isDone(_ check: Check) -> Bool {
         switch check {
         case .notch: notchIsClear
-        case .look: answers.look != nil
+        case .look: answers.look != nil && answers.showsNextLine != nil
         case .wishes: answers.songs.contains { !$0.isEmpty }
         case .permission: permission == 0
         case .signals: Answers.Signal.Action.allCases.allSatisfy { action in
             answers.signals.count { $0.action == action } >= Self.signalsWanted
         }
         case .timing: TestSong.all.allSatisfy { answers.timing[$0.id]?.verdict != nil }
-        case .fullScreen: answers.shelfInFullScreen != nil
+        case .fullScreen: answers.shelfInFullScreen == false || answers.fullScreenTries?.count == 3
         case .headphones: !tapResults.isEmpty
         case .rebuilds: rebuildsWithPermission >= 3 && answers.sawDialogAfterRebuild != nil
         case .results: false
@@ -223,7 +239,10 @@ final class LabModel {
         switch happening.kind {
         case .announcement: return recentAnnouncements.append(happening.time)
         case .trackChange:
-            if let playing = TestSong.all.first(where: { $0.matches(monitor.track) }), playing.id != song.id { song = playing }
+            let playing = TestSong.all.filter { $0.matches(monitor.track) }
+            if !song.matches(monitor.track), let next = playing.first(where: { answers.timing[$0.id]?.verdict == nil }) ?? playing.first {
+                song = next
+            }
             return
         case .pause: kind = .pause
         case .play: kind = .play
@@ -233,7 +252,7 @@ final class LabModel {
         Task {
             // An announcement can come just before or after we notice the change ourselves.
             _ = try? await Task.sleep(for: .seconds(2))
-            let match = recentAnnouncements.last { abs($0 - happening.time) < 2 }
+            let match = recentAnnouncements.last { abs($0 - happening.time) < 0.4 }
             recentAnnouncements.removeAll { $0 < happening.time + 2 }
             let after = match.map { log.rounded($0 - happening.time) }
             answers.signals.append(.init(action: kind, announcedAfter: after))
@@ -250,7 +269,13 @@ final class LabModel {
         songLyrics[song.id] = .loading
         Task {
             do {
-                let record = try await lrclib.record(song.recordID)
+                var record = try await lrclib.record(song.recordID)
+                if let other = song.otherRecordID {
+                    let closer = try await lrclib.record(other)
+                    record.lines = record.words
+                    record.words = closer.words
+                    record.duration = closer.duration
+                }
                 songLyrics[song.id] = .ready(record)
                 log.add("record", ["song": song.title, "id": record.id, "length": record.duration,
                                    "firstLine": record.lines.lines.first?.start ?? -1,
@@ -294,6 +319,7 @@ final class LabModel {
     // MARK: Full screen
 
     @objc private func spaceChanged() {
+        stage.followMenuBar()
         guard check == .fullScreen, stage.scene == .placeholders else { return }
         Task {
             // Let the switching animation finish first.
@@ -301,7 +327,9 @@ final class LabModel {
             let visible = stage.isOnScreen
             spaceChanges += 1
             if !visible { timesOffScreen += 1 }
-            log.add("space changed", ["shelfOnScreen": visible,
+            log.add("space changed", ["shelfOnScreen": visible, "setting": stage.fullScreenSetting.rawValue,
+                                      "reportedVisible": stage.isReportedVisible, "menuBar": stage.menuBarIsOnScreen,
+                                      "top": stage.windowsAtTheTop().map { "\($0.owner) \($0.layer) \($0.frame)" },
                                       "front": NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "none"])
         }
     }
