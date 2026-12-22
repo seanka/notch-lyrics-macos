@@ -1,6 +1,6 @@
 # Milestone 0: results
 
-22 December 2026, on your MacBook with macOS 27. Two rounds with the test app in `Lab/`.
+22 December 2026, on your MacBook with macOS 27. Three rounds with the test app in `Lab/`.
 
 "You" marks what you judged by eye or ear. "Log" marks what the test app recorded. The log and your answers are in `~/Library/Application Support/NotchLyricsLab/`, outside the repository.
 
@@ -10,11 +10,11 @@
 |---|---|---|---|
 | Which look? | Moulded, with two lines | You | Answered |
 | Five songs that Dynamic Lyrics gets wrong | None named yet | | **Open** |
-| Which timing is right? | Word timing for Satu Bulan and Hati-Hati di Jalan. Neither for Love Story. | You | **Two of three** |
+| Which timing is right? | Word timing for all three songs, with some doubt about Love Story | You | Answered |
 | Does Spotify announce pause and seek? | Pause yes, seek no | Log | Answered |
 | Does the panel stay out of full-screen apps? | Not with the planned setting. With `.fullScreenNone` you did not see it, but the log has one miss. | You and log | **Nearly: confirm in milestone 1** |
 | Does the permission prompt appear once and stay away? | Yes, through three rebuilds | You and log | Answered |
-| Does Spotify's position include the Bluetooth delay? | Unknown, no headphones at hand | | **Not tested** |
+| Does Spotify's position include the Bluetooth delay? | Unknown, only tried with wired headphones | | **Not tested** |
 
 ## 1. The look
 
@@ -36,24 +36,22 @@ You listened on the built-in speakers. The app called the timings A and B and di
 |---|---|---|---|
 | Satu Bulan | 7.80 s | 0.72 s | Word timing |
 | Hati-Hati di Jalan (record 34314975) | 31.26 s | 13.28 s | Word timing |
-| Love Story (record 8202) | 17.44 s | 16.29 s | Neither. You picked word timing once along the way, then went back to neither. |
+| Love Story (record 8202) | 17.44 s | 16.29 s | Neither at first, word timing in the second round |
 
-**Why Love Story probably failed.** Your version in Spotify is 236.3 s long. The record is for a 235 s version. LRCLIB also has 236 s records, and their word timing is different: the first line starts at 15.86 s, and over the whole song the lines come about 0.27 s earlier (median).
+**Love Story, second round.** Your version in Spotify is 236.3 s long, and the record is for a 235 s version. I suspected that this was the problem, so I compared its word timing with that of a 236 s record (39612131), whose first line starts at 15.86 s. You could again answer A, B, both or neither, without knowing which was which. You picked the 235 s record, the same word timing as in the first round.
 
-That is an explanation, not a result. I added the 236 s record to the test app for the second round, but no song was played in that round, so nobody has heard it.
-
-**What it does show:** asked for the exact length of 236.266 s, LRCLIB still returned the 235 s record. An exact lookup can therefore return the wrong version, and the app has to compare lengths itself.
+So my explanation was wrong: a record that is closer in length does not have to be better timed. The doubt that remains is that you had answered "neither" to this same timing before.
 
 ## 4. Pause and seek
 
-Counted from the raw log of both rounds.
+Counted from the raw log of all rounds.
 
 | Action | Announced by Spotify |
 |---|---|
-| Pause | 11 of 11 |
-| Resume | 7 of 8 |
-| Seek | 0 of 23 |
-| Track change | 8 of 8 |
+| Pause | 14 of 14 |
+| Resume | 9 of 10 |
+| Seek | 0 of 27 |
+| Track change | 10 of 10 |
 
 A seek is only noticed by the reading that happens once a second, plus about 0.1 s to confirm it. So the wrong line can stay for up to about 1.1 s.
 
@@ -86,19 +84,23 @@ The third setting cannot work here: the menu bar's window was listed as on scree
 
 ## 7. Bluetooth delay
 
-**Not tested.** You had no headphones with you, and no taps were recorded.
+**Not tested on Bluetooth.** You tapped four rounds, all on wired headphones. A cable adds almost no delay (macOS reports 13 ms), so there is nothing to compare yet.
+
+Those rounds do show how precise tapping is. On the same headphones, one round differed from another by up to 72 ms. The delay we are looking for is about 140 ms, so one round on each output is not enough.
+
+The rounds are in the log but no longer on the page. The file was last saved about a second after the last tap, so an eleventh press of the space bar probably pressed a button there. That would be a fault in the test app, not something you did wrong.
 
 What is at stake: macOS reports about 170 ms for your Bluetooth output. If Spotify's position does not allow for that, lyrics will run about 0.14 s earlier on headphones than on the speakers, on top of the 0.15 s lead they have on purpose.
 
-To do it later, about 5 minutes: open the test app, go to **Headphone delay**, and follow the steps there with each pair you use.
+There are two ways to settle it: repeat the tapping with the Bluetooth headphones, after fixing that fault, or skip it and give milestone 1 an "earlier or later" setting for each pair of headphones, which you adjust by ear.
 
 ## Also measured
 
 | What | Result |
 |---|---|
-| Time per reading | about 17 ms typically, 25 ms or less in 95% (270 readings) |
+| Time per reading | about 17 ms typically, about 25 ms or less in 95% (420 readings) |
 | Prediction between readings | 0.7 to 2.9 ms off typically. Much more just after a seek or resume, until the next reading corrects it. |
-| Line changes | 1.1 ms late typically, 1.2 ms at most (only 10 changes) |
+| Line changes | 1.2 ms late typically, 7.6 ms at most (only 20 changes) |
 | Parsers | 204 real LRCLIB records read without an error. All 11,511 lines and 55,600 words match an independent parser. |
 
 Two surprises that milestone 1 has to handle:
@@ -114,12 +116,9 @@ Yes, but not in size. It is still the same rough app and the same stop-or-go tri
 2. `.fullScreenNone` from launch, checked with Safari and one other app.
 3. Seeks are found by the once-a-second reading only.
 4. One failed reading is ignored, and every resume takes a fresh one.
-5. The Bluetooth tap test comes first. Without it, the trial could blame the lyrics for a delay that is really the headphones.
-
-For milestone 2, the lyrics lookup must also search when the record's length does not match Spotify's.
+5. The Bluetooth delay has to be settled before the trial or adjustable during it. Otherwise the trial could blame the lyrics for a delay that is really the headphones.
 
 ## What is left for you
 
-- Headphone delay, before milestone 1's trial (about 5 minutes)
-- Love Story, closer match, in the test app under **Which timing is right** (about 2 minutes)
+- Bluetooth delay: tap again, or adjust it by ear in milestone 1
 - Your five songs, before milestone 2

@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 22 December 2026: milestone 0 is done except for the Bluetooth test, one of the three songs, a last check on full screen, and your five songs. The answers are in [docs/milestone-0-results.md](docs/milestone-0-results.md). Next step: milestone 1, which has not been started.
+Status, 22 December 2026: milestone 0 is done except for the Bluetooth test, a last check on full screen, and your five songs. The answers are in [docs/milestone-0-results.md](docs/milestone-0-results.md). Next step: milestone 1, which has not been started.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -64,7 +64,7 @@ Curved inner corners, so the shelf looks as if it grows out of the notch, with a
 
 LRCLIB can store two different timings for the same song. *Measured:* on "Satu Bulan" they are 7.3 s apart, on "Love Story" 1.25 s. I can detect the disagreement but not hear which one is right.
 
-You listened in milestone 0. Word timing was right for "Satu Bulan" and "Hati-Hati di Jalan". For "Love Story" neither was right, probably because the record belongs to a version 1.3 s shorter than yours. A closer record is ready in the test app but has not been heard yet.
+You listened in milestone 0, and word timing won on all three songs. "Love Story" took two rounds: you first said neither timing was right, then picked the same word timing over that of another record.
 
 ## 3. Where I would push back
 
@@ -171,7 +171,7 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 - State and position come from one reading. The track ID is read before and after, and the reading is dropped if it changed. A position reading that took longer than 50 ms is ignored.
 - Between readings the app predicts the position. *Measured:* off by 1.4 ms typically, and by no more than 4 ms in 95% of readings.
 - Compared with the prediction, a difference under 40 ms is ignored, 40 to 250 ms is corrected silently, and 250 ms or more is confirmed by a second reading and treated as a seek.
-- Spotify's own change notifications only trigger an earlier reading. Nothing depends on them. *Measured:* they arrive on track changes (8 of 8), pauses (11 of 11) and resumes (7 of 8), but never on a seek (0 of 23).
+- Spotify's own change notifications only trigger an earlier reading. Nothing depends on them. *Measured:* they arrive on track changes (10 of 10), pauses (14 of 14) and resumes (9 of 10), but never on a seek (0 of 27).
 - After a resume, the app takes a fresh reading before it moves on. *Measured:* the song continues about 0.3 s further than the position Spotify gave while paused.
 - One failed reading changes nothing on screen. *Measured:* three times, Spotify looked closed for about 1 s while it was running. Cause unknown. Spotify counts as closed only when macOS reports that its process ended, or after 5 s without an answer.
 - Every lookup remembers which song it was for. A result that arrives after the song has changed is saved but never shown.
@@ -191,7 +191,7 @@ A break is counted from the end of singing, which is known only from word timing
 
 ### Bluetooth
 
-*Measured:* macOS reports about 170 ms of delay for your current Bluetooth output and 27 ms for the built-in speakers. We don't know whether Spotify's position already allows for it. Milestone 0 could not settle that, because you had no headphones with you. The tap test in the test app comes before the milestone 1 trial. If the position does not allow for it, the app corrects for it on each output automatically.
+*Measured:* macOS reports about 170 ms of delay for your current Bluetooth output and 27 ms for the built-in speakers. We don't know whether Spotify's position already allows for it. Milestone 0 could not settle that, because you had no Bluetooth headphones with you. The tap test in the test app comes before the milestone 1 trial. If the position does not allow for it, the app corrects for it on each output automatically.
 
 ### Choosing lyrics
 
@@ -199,7 +199,7 @@ A break is counted from the end of singing, which is known only from word timing
 2. Saved lyrics. Works offline.
 3. Wait until the song has played for 1 s, so skipping through a playlist sends nothing.
 4. Ask LRCLIB for the exact title, artist, album and length.
-5. Search with a cleaned-up title if step 4 found nothing, has no word timing, differs from Spotify's length by 1 s or more, or fails a check below, or if the title, artist or album contains Japanese, Korean or Chinese characters.
+5. Search with a cleaned-up title if step 4 found nothing, has no word timing or fails a check below, or if the title, artist or album contains Japanese, Korean or Chinese characters.
 
 A record is rejected if any of these is true:
 
@@ -208,9 +208,9 @@ A record is rejected if any of these is true:
 - One side is a different version. Only known harmless endings are removed (Remastered, feat., From, Single Version). Any other bracketed or dashed text must match, including language versions and re-recordings.
 - It has fewer than 5 lines, or its last line starts more than 2 s after the song ends.
 
-Several records often pass. Language comes first: if they exist in more than one script, the original script wins. After that the closest length wins. *Measured:* asked for "Love Story" at 236.266 s, LRCLIB returned the 235 s version, although it has 236 s records with different timing. Remaining ties go to the exact album, then to timing that other distinct records agree with, never to the order the server returned them in.
+Several records often pass. Language comes first: if they exist in more than one script, the original script wins. After that, ties go to the exact album, then to timing that other distinct records agree with, never to the order the server returned them in. A closer length does not win by itself: for a 236.3 s "Love Story" you preferred the timing of the 235 s record to that of a 236 s one.
 
-**One timing source per song, never mixed.** The rule is to use the word-timed data when its text matches the record's own line-timed text at 80% or more, otherwise the line-timed text. If the two differ by more than 0.35 s, the song is marked unsure. You confirmed this by ear on two of three songs. The third was no evidence either way, because its record was for another version.
+**One timing source per song, never mixed.** The rule is to use the word-timed data when its text matches the record's own line-timed text at 80% or more, otherwise the line-timed text. If the two differ by more than 0.35 s, the song is marked unsure. You confirmed the word timing by ear on all three songs, the third one with some doubt.
 
 **"Wrong lyrics"** first offers the other timing of the same record, then searches for other records. Versions with the same text and line times count as one, so every press changes something. When none are left, the menu says so and offers to hide lyrics for this song. A timing change is saved with the version it was made for.
 
@@ -254,11 +254,11 @@ Done when each of these has a written answer. A tick means it passed. Details ar
 
 - [x] You have seen the shelf in three looks on your real screen with placeholder text, and picked one. **Moulded, with two lines.**
 - [ ] You have named about five songs that Dynamic Lyrics gets wrong or cannot find. **Not named yet. Needed for milestone 2.**
-- [ ] Which of the two timings is right for "Satu Bulan", "Love Story" and "Hati-Hati di Jalan"? Listen on the built-in speakers. **Word timing for Satu Bulan and Hati-Hati di Jalan. Neither for Love Story, whose record is for a shorter version.**
+- [x] Which of the two timings is right for "Satu Bulan", "Love Story" and "Hati-Hati di Jalan"? Listen on the built-in speakers. **Word timing for all three. Love Story took a second round.**
 - [x] Does Spotify send a notification on pause and on seek? **On pause yes, on seek no.**
 - [ ] Does the panel stay out of full-screen apps? **Not with the planned setting. With `.fullScreenNone` you did not see it, but the log has one miss, so milestone 1 checks again.**
 - [x] Does the permission prompt appear once, and stay away after three rebuilds? **Yes.**
-- [ ] Does Spotify's position already include the Bluetooth delay? With each pair of headphones you use, play the same 30 seconds of a song with a clear beat on the speakers, then on Bluetooth, and tap a key on ten beats each time. If the Bluetooth taps come about 0.14 s later, the app must correct for it. **Not tested: no headphones at hand.**
+- [ ] Does Spotify's position already include the Bluetooth delay? With each pair of headphones you use, play the same 30 seconds of a song with a clear beat on the speakers, then on Bluetooth, and tap a key on ten beats each time. If the Bluetooth taps come about 0.14 s later, the app must correct for it. **Not tested on Bluetooth yet.**
 
 ### Milestone 1: rough but real
 
@@ -345,7 +345,7 @@ Lyrics text never goes into the repository. Test files use real timestamps with 
 | Satu Bulan (Bernadya) | Two timings 7.3 s apart in one record | Word timing, first line at 0.72 s, marked unsure |
 | Hati-Hati di Jalan (Tulus), record 34314975 | Two timings with the first line 18 s apart | Word timing, first line at 13.28 s, marked unsure |
 | Love Story, original and Taylor's Version | Different recordings, 0.5 s apart in length | Each gets its own version |
-| Love Story, the 236.3 s version | The exact lookup returns the 235 s record | A 236 s record. Its timing still has to be checked by ear. |
+| Love Story, the 236.3 s version | A record closer in length has the worse timing | Word timing of the 235 s record 8202, first line at 16.29 s |
 | Despacito, original and Remix | Different lyrics, nearly the same length | The Remix never shows the original |
 | Die With A Smile, studio and Acoustic | Same length, different recording | Acoustic lyrics or nothing for the Acoustic |
 | Idol (YOASOBI) | English lyrics filed under the Japanese song | Japanese lyrics when Spotify shows a Japanese title. Otherwise after one press of "Wrong lyrics". |
@@ -362,7 +362,7 @@ Lyrics text never goes into the repository. Test files use real timestamps with 
 
 | Unknown | Settled in | If the answer is bad |
 |---|---|---|
-| Which timing to trust | Milestone 0: word timing, right on two of three songs. Love Story is still open. | Reverse the rule, or mark more songs unsure |
+| Which timing to trust | Milestone 0: word timing, on all three songs | Reverse the rule, or mark more songs unsure |
 | Pause and seek notifications | Milestone 0: pause yes, seek no | Accepted: a seek can show the wrong line for up to about 1 s |
 | Bluetooth delay | **Not tested yet.** Before the milestone 1 trial | Correct it on each output |
 | Staying out of full-screen apps | Milestone 1. The first setting failed, `.fullScreenNone` looks right. | Detect full screen by the missing Dock window. Only tried with Safari. |
