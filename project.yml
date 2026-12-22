@@ -16,7 +16,7 @@ settings:
     # macOS remembers the Spotify permission by signing identity and bundle ID, so both are fixed here.
     CODE_SIGN_STYLE: Manual
     CODE_SIGN_IDENTITY: Apple Development
-    DEVELOPMENT_TEAM: ""
+    DEVELOPMENT_TEAM: GHTUG2YU8H
     ENABLE_HARDENED_RUNTIME: NO
     ENABLE_APP_SANDBOX: NO
 

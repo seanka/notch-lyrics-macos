@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 
 xcodegen generate --quiet
 xcodebuild -project NotchLyrics.xcodeproj -scheme NotchLyricsLab -configuration Debug \
-  -derivedDataPath build/DerivedData CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M%S)" \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData CURRENT_PROJECT_VERSION="$(date +%Y%m%d%H%M%S)" \
   -quiet build "$@"
 
 echo "build/DerivedData/Build/Products/Debug/NotchLyricsLab.app"
