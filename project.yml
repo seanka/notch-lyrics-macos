@@ -21,6 +21,26 @@ settings:
     ENABLE_APP_SANDBOX: NO
 
 targets:
+  NotchLyrics:
+    type: application
+    platform: macOS
+    sources: App/Sources
+    dependencies:
+      - package: LyricsCore
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.notchlyrics.app
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Notch Lyrics
+        CFBundleShortVersionString: "0.1"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        NSAppleEventsUsageDescription: Notch Lyrics reads which song is playing in Spotify and how far along it is. It never controls playback.
+
   # The milestone 0 test app. It is thrown away once the questions in PLAN.md are answered.
   NotchLyricsLab:
     type: application

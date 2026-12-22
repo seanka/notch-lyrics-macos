@@ -75,6 +75,7 @@ public struct PlaybackState: Equatable, Sendable {
     public var nextReading: Double {
         // A few readings in quick succession settle a doubt. If they don't, Spotify is busy and more would not help.
         if clock.needsReading { return quickReadings < 5 ? 0.06 : 0.25 }
+        if link == .notAskedYet || link == .denied { return 2 }
         if lastFailure != nil || mayHaveStopped { return 0.5 }
         return notBefore < settlesUntil ? 0.25 : 1
     }
