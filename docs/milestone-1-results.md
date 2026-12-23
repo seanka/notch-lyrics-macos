@@ -1,6 +1,6 @@
 # Milestone 1: results
 
-23 December 2026. The app is written and passes every check that needs no window at the notch. **It has not been opened yet**, so nothing here says how it looks or feels on your real screen. That is your trial.
+23 December 2026. The app is written, signed and open, and passes every check that needs no window at the notch. **It has not drawn at the notch yet**, because you turn that on yourself. So nothing here says how it looks or feels on your real screen. That is your trial.
 
 ## Where it stands
 
@@ -12,11 +12,13 @@
 | Clicking tabs under the shelf | Open | Needs you |
 | Staying out of full-screen apps | Open | The setting is made before the window first appears. Needs you. |
 | Bluetooth setting | Open | Saving per output works. The value needs your ears. |
-| Typing is never interrupted | Open | The window refuses keyboard focus. Not tried with the packaged app. |
+| Typing is never interrupted | Open | The packaged app took no focus at launch. Not tried yet with the shelf showing. |
 | Quitting Spotify never relaunches it | Open | The app talks to the running process, not to the name. Not tried, because I don't control Spotify. |
 | Hidden during real calls | Open | Needs you |
 
-**The signed build is missing.** An earlier version built and was signed without a warning. The final version compiles, but signing it failed twice (`errSecInternalComponent`) while your screen was locked. macOS probably keeps the signing key locked then. The build has to be repeated once your Mac is unlocked, and the copy in `build/` must not be opened before that.
+**The signed build.** It is signed with the fixed identity, and the signature is valid. Signing failed twice while your screen was locked, and once it waited for your password. Expect that dialog again after a rebuild, unless you chose "Always Allow".
+
+**The first start.** The app ran as a background app, took no keyboard focus, and used about 0.7% CPU while idle. Its settings window opened behind the window in front, so it looked as if nothing had happened. My fix for that did not help at launch. Opening the app a second time brings the window to the front. Once lyrics are turned on, the app no longer opens this window at launch. The window also opened right under the notch. That is fixed, and it now opens in the middle.
 
 ## What was checked
 

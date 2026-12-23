@@ -35,11 +35,15 @@ final class NotchLyricsApp: NSObject, NSApplicationDelegate {
             window.title = "Notch Lyrics"
             window.styleMask = [.titled, .closable]
             window.isReleasedWhenClosed = false
+            // It has no size yet, and would end up under the notch.
+            if let view = window.contentView { window.setContentSize(view.fittingSize) }
             window.center()
             settings = window
         }
         settings?.makeKeyAndOrderFront(nil)
         NSApp.activate()
+        // If macOS does not let the app come forward, the window would open behind the others.
+        settings?.orderFrontRegardless()
     }
 
     /// Never visible, but closing a window with ⌘W and quitting with ⌘Q need a menu.
