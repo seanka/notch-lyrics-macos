@@ -14,7 +14,17 @@ nonisolated enum LineText {
 
     /// White on transparent, with room above and below for scripts taller than Latin.
     static func image(_ text: String, size: CGFloat, height: CGFloat, scale: CGFloat) -> CGImage? {
-        let line = line(text, size: size)
+        image(line(text, size: size), font: font(size: size), height: height, scale: scale)
+    }
+
+    /// The same for a small line in several brightnesses. Room for tall scripts, too.
+    static func image(_ text: NSAttributedString, scale: CGFloat) -> CGImage? {
+        guard text.length > 0, let font = text.attribute(.font, at: 0, effectiveRange: nil) as? NSFont else { return nil }
+        // An even number, so that the middle lies between two rows of pixels at every size.
+        return image(CTLineCreateWithAttributedString(text), font: font, height: 2 * (font.pointSize * 1.2).rounded(.up), scale: scale)
+    }
+
+    private static func image(_ line: CTLine, font: NSFont, height: CGFloat, scale: CGFloat) -> CGImage? {
         let width = CTLineGetTypographicBounds(line, nil, nil, nil)
         let bounds = CGSize(width: (width + 2 * padding).rounded(.up), height: height)
         guard let context = CGContext(
@@ -23,7 +33,6 @@ nonisolated enum LineText {
         ) else { return nil }
         context.scaleBy(x: scale, y: scale)
         // The baseline follows the main typeface, so lines with other scripts do not jump up or down.
-        let font = font(size: size)
         context.textPosition = CGPoint(x: padding, y: (height - font.ascender - font.descender) / 2)
         CTLineDraw(line, context)
         return context.makeImage()

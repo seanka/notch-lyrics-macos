@@ -55,6 +55,86 @@ public enum TitleCleaner {
         )
     }
 
+    // MARK: For the eye
+
+    nonisolated(unsafe) private static let shownGuests = /\s(?:feat\.|ft\.|featuring)\s+(.+)$/.ignoresCase()
+
+    /// The title as it was written, but without guests, remasters and the film it is from. Whatever may say which
+    /// version it is stays, and so does anything that is not clearly one of these.
+    public static func shown(_ title: String) -> String {
+        var text = ""
+        for piece in shownPieces(of: title) {
+            if let note = piece.note {
+                if !canBeLeftOut(note) { text += piece.raw }
+            } else if let match = piece.raw.firstMatch(of: shownGuests), VersionWords.found(in: String(match.1)).isEmpty {
+                text += piece.raw[..<match.range.lowerBound] + " "
+            } else {
+                text += piece.raw
+            }
+        }
+        let shown = oneLine(text)
+        return shown.isEmpty ? oneLine(title) : shown
+    }
+
+    /// Without line breaks and double spaces.
+    public static func oneLine(_ text: String) -> String {
+        text.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+    }
+
+    private static func canBeLeftOut(_ note: String) -> Bool {
+        let words = NameKey.words(in: note)
+        guard let first = words.first else { return false }
+        switch meaning(of: note) {
+        case .guests: return true
+        case .version: return false
+        // "(From Paris)" may well be part of the name.
+        case .harmless where first == "from": return note.contains { "\"“”„«»「『".contains($0) } || !Set(words).isDisjoint(with: ["soundtrack", "motion", "ost"])
+        case .harmless: return true
+        }
+    }
+
+    /// The title cut into its parts, with nothing lost. A part in brackets or after a dash has a note, which is the
+    /// same text without the brackets or the dash. Whatever comes before the song's own words belongs to them.
+    private static func shownPieces(of title: String) -> [(raw: String, note: String?)] {
+        var pieces: [(raw: String, note: String?)] = []
+        var plain = "", bracket = "", depth = 0
+        var hasSong: Bool { pieces.contains { !$0.raw.allSatisfy(\.isWhitespace) } }
+        func endPlain() {
+            var rest = plain[...]
+            var note = false
+            while !rest.isEmpty {
+                // A dash at the very beginning is no reason to take what follows for a note.
+                let from = rest.firstMatch(of: dash).map { $0.range.lowerBound == rest.startIndex ? $0.range.upperBound : rest.startIndex } ?? rest.startIndex
+                let end = rest[from...].firstMatch(of: dash)?.range.lowerBound ?? rest.endIndex
+                note = from > rest.startIndex && hasSong
+                pieces.append((String(rest[..<end]), note ? String(rest[from..<end]) : nil))
+                rest = rest[end...]
+            }
+            plain = ""
+        }
+        for character in title {
+            if "([{（［【".contains(character) {
+                if depth == 0 { endPlain() }
+                depth += 1
+                bracket.append(character)
+            } else if depth > 0 {
+                bracket.append(character)
+                guard ")]}）］】".contains(character) else { continue }
+                depth -= 1
+                if depth == 0 {
+                    pieces.append((bracket, hasSong ? String(bracket.dropFirst().dropLast()) : nil))
+                    bracket = ""
+                }
+            } else {
+                plain.append(character)
+            }
+        }
+        // A bracket that is never closed is only text.
+        plain += bracket
+        endPlain()
+        return pieces
+    }
+
     private enum Meaning {
         case guests(Set<String>), harmless, version([String])
     }

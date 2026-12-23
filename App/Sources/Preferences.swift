@@ -33,6 +33,12 @@ enum Preferences {
         set { store.set(newValue, forKey: "highlightsWords") }
     }
 
+    /// Whether the title and the artist are shown above the lyrics, and in breaks on their own.
+    static var showsTitle: Bool {
+        get { store.bool(forKey: "showsTitle") }
+        set { store.set(newValue, forKey: "showsTitle") }
+    }
+
     static var textSize: TextSize {
         get { TextSize(rawValue: store.integer(forKey: "textSize")) ?? .small }
         set { store.set(newValue.rawValue, forKey: "textSize") }

@@ -10,6 +10,8 @@ final class FakeSpotify: MusicPlayer {
         var position = 0.0
         var since = ProcessInfo.processInfo.systemUptime
         var answersIn = 0.0
+        /// By track ID. Every other song is called "Quiet Lamp".
+        var titles: [String: String] = [:]
         var questions = 0
 
         func position(at time: Double) -> Double { isPlaying ? position + time - since : position }
@@ -30,6 +32,8 @@ final class FakeSpotify: MusicPlayer {
 
     nonisolated func answer(in seconds: Double) { state.with { $0.answersIn = seconds } }
 
+    nonisolated func name(_ title: String, for track: String) { state.with { $0.titles[track] = title } }
+
     nonisolated func askPermission(_ process: pid_t) async -> Int { 0 }
 
     nonisolated func reading(from process: pid_t) async throws(SpotifyFailure) -> PlaybackReading {
@@ -44,7 +48,8 @@ final class FakeSpotify: MusicPlayer {
     }
 
     nonisolated func track(from process: pid_t) async throws(SpotifyFailure) -> Track? {
-        Track(id: state.with(\.track), title: "Quiet Lamp", artist: "Lamp", album: "Boats", durationMS: 200_000)
+        let (id, title) = state.with { ($0.track, $0.titles[$0.track] ?? "Quiet Lamp") }
+        return Track(id: id, title: title, artist: "Lamp", album: "Boats", durationMS: 200_000)
     }
 }
 
@@ -84,8 +89,10 @@ final class Stage {
         self.notch = notch
         self.asked = asked
         let web = LRCLIB(pause: .milliseconds(1)) { request in
-            (request.url!.path().hasSuffix("search") ? Data("[]".utf8) : withWords ? Self.recordWithWords : Self.record,
-             HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
+            let isSearch = request.url!.path().hasSuffix("search"), title = Self.title(in: request)
+            let status = title == Self.songWithoutLyrics && !isSearch ? 404 : 200
+            return (isSearch ? Data("[]".utf8) : withWords ? Self.recordWithWords : Self.record(for: title),
+                    HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
         }
         engine = Engine(log: EventLog(folder: folder.appending(path: "logs"), writesByItself: true, writesAfter: 0.3),
                         store: LyricsStore(folder: folder), web: web,
@@ -109,6 +116,27 @@ final class Stage {
                                      "instrumental": false, "plainLyrics": "invented", "syncedLyrics": lines]
         return try! JSONSerialization.data(withJSONObject: record)
     }()
+
+    nonisolated static let songWithoutLyrics = "Empty Harbour"
+    /// Nothing is sung before 10 s, and from 20 to 60 s.
+    nonisolated static let songWithBreak = "Long Tide"
+
+    private nonisolated static func title(in request: URLRequest) -> String {
+        URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "track_name" }?.value ?? ""
+    }
+
+    /// The same record under the title that was asked for.
+    private nonisolated static func record(for title: String) -> Data {
+        guard title != "Quiet Lamp" else { return record }
+        var changed = try! JSONSerialization.jsonObject(with: record) as! [String: Any]
+        changed["trackName"] = title
+        if title == songWithBreak {
+            let starts = Array(stride(from: 10, to: 20, by: 2)) + Array(stride(from: 60, to: 80, by: 2))
+            let lines = starts.map { String(format: "[%02d:%02d.00] paper boat %d", $0 / 60, $0 % 60, $0) } + ["[00:20.00]"]
+            changed["syncedLyrics"] = lines.sorted().joined(separator: "\n")
+        }
+        return try! JSONSerialization.data(withJSONObject: changed)
+    }
 
     /// The same lines, with a word every 0.45 s. Another song has other words, so that a mix-up would show.
     private nonisolated static let recordWithWords: Data = {

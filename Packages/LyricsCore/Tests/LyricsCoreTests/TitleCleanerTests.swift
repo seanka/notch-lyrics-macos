@@ -50,6 +50,39 @@ struct TitleCleanerTests {
         #expect(TitleCleaner.clean(title).searchText == expected)
     }
 
+    // MARK: What is shown
+
+    @Test(arguments: [
+        ("Quiet Lamp - Remastered 2011", "Quiet Lamp"), ("Quiet Lamp (2015 Remastered Version)", "Quiet Lamp"), ("Quiet Lamp - Single Version", "Quiet Lamp"),
+        ("Quiet Lamp (feat. Paper Boat)", "Quiet Lamp"), ("Quiet Lamp [ft. Paper Boat & Tide]", "Quiet Lamp"), ("Quiet Lamp feat. Paper Boat", "Quiet Lamp"),
+        ("Quiet Lamp - From \"The Harbour\"", "Quiet Lamp"), ("Quiet Lamp (From The Harbour Soundtrack)", "Quiet Lamp"),
+        ("静かな灯 (feat. 紙の船)", "静かな灯"), ("静かな灯（Remastered 2011）", "静かな灯"),
+    ])
+    func additionsAreNotShown(title: String, expected: String) {
+        #expect(TitleCleaner.shown(title) == expected)
+    }
+
+    /// Exactly as Spotify writes it, with its brackets and dashes.
+    @Test(arguments: [
+        "Quiet Lamp - Live", "Quiet Lamp (Remix)", "Quiet Lamp - Acoustic", "Quiet Lamp (Paper’s Version)", "Quiet Lamp - Radio Edit", "Quiet Lamp - 2020",
+        "Quiet Lamp - Live / Remastered 2011", "Quiet Lamp (Live at the Harbour)", "Quiet Lamp - Pt. 2", "(Holding) The Lamp", "Quiet-Lamp di Jalan",
+        "Quiet Lamp (From Paris)", "No Small Feat of Mine", "Quiet Lamp (🪁)", "Quiet Lamp (…)", "(Remastered 2011)", "- Lamp -", "...", "🪁", "Quiet (Lamp", "Lamp) Quiet",
+        "静かな灯", "โคมไฟเงียบ", "مصباح هادئ", "מנורה שקטה (Live)", "Quiet Lamp feat. Paper Boat Remix",
+    ])
+    func everythingElseIsShownAsWritten(title: String) {
+        #expect(TitleCleaner.shown(title) == title)
+    }
+
+    @Test(arguments: [
+        ("Quiet Lamp (feat. Paper Boat) - Live", "Quiet Lamp - Live"), ("Quiet Lamp (feat. Paper Boat) [Remix]", "Quiet Lamp [Remix]"),
+        ("Quiet Lamp feat. Paper Boat - Acoustic", "Quiet Lamp - Acoustic"), ("Quiet Lamp - Remix - Remastered 2011", "Quiet Lamp - Remix"),
+        ("Quiet Lamp (feat. Paper Boat) Part 2", "Quiet Lamp Part 2"), ("Quiet Lamp - Live (Remastered)", "Quiet Lamp - Live"),
+        ("  Quiet\n Lamp ", "Quiet Lamp"),
+    ])
+    func theVersionStaysWhenAnAdditionGoes(title: String, expected: String) {
+        #expect(TitleCleaner.shown(title) == expected)
+    }
+
     @Test(arguments: [
         ("Eminem", "eminem", ArtistMatch.exact), ("The Dave Brubeck Quartet", "Dave Brubeck Quartet", .exact), ("Beyoncé", "Beyonce", .exact),
         ("Lady Gaga", "Lady Gaga & Bruno Mars", .oneOfSeveral), ("Lady Gaga", "Lady Gaga • Bruno Mars", .oneOfSeveral),

@@ -24,6 +24,7 @@ final class Engine {
     private(set) var looksUpOnline = Preferences.looksUpOnline
     private(set) var textSize = Preferences.textSize
     @ObservationIgnored private(set) var highlightsWords = Preferences.highlightsWords
+    @ObservationIgnored private(set) var showsTitle = Preferences.showsTitle
     private(set) var drawsAtNotch = false
     private(set) var hasNotch = false
     private(set) var shortcut = Preferences.shortcut
@@ -49,6 +50,8 @@ final class Engine {
     @ObservationIgnored private var panel: IslandPanel?
 
     @ObservationIgnored private var songOnScreen: String?
+    /// Of the song that `found` belongs to.
+    @ObservationIgnored private var title: SongTitle?
     @ObservationIgnored private var lookup: Task<Void, Never>?
     @ObservationIgnored private var savingShift: Task<Void, Never>?
     @ObservationIgnored private var nextChange: Task<Void, Never>?
@@ -83,10 +86,11 @@ final class Engine {
         self.system = system
         self.findNotch = findNotch
         self.readOptions = readOptions
-        let layout = findNotch(Preferences.textSize.points)
-        hasNotch = layout != nil
-        view = IslandView(layout: layout ?? IslandLayout(notch: CGSize(width: 220, height: 38), centre: 0, screenTop: 0,
-                                                         textSize: Preferences.textSize.points), options: readOptions())
+        let notch = findNotch(Preferences.textSize.points)
+        hasNotch = notch != nil
+        var layout = notch ?? IslandLayout(notch: CGSize(width: 220, height: 38), centre: 0, screenTop: 0, textSize: Preferences.textSize.points)
+        layout.showsTitle = Preferences.showsTitle
+        view = IslandView(layout: layout, options: readOptions())
     }
 
     static var now: Double { ProcessInfo.processInfo.systemUptime }
@@ -175,6 +179,17 @@ final class Engine {
         Preferences.highlightsWords = highlights
         highlightsWords = highlights
         log.add("highlight words", ["on": highlights])
+        refresh()
+    }
+
+    /// The width stays the same, and so do the phrases. Only the height changes.
+    func setShowsTitle(_ shows: Bool) {
+        Preferences.showsTitle = shows
+        showsTitle = shows
+        log.add("song title", ["on": shows])
+        var layout = view.island
+        layout.showsTitle = shows
+        view.change(layout: layout, options: view.options)
         refresh()
     }
 
@@ -333,6 +348,7 @@ final class Engine {
     private func songChanged(left: Double?) {
         songOnScreen = state.trackID
         found = nil
+        title = nil
         explanation = nil
         wrongLyrics = .ready
         changes.write(to: log)
@@ -378,10 +394,12 @@ final class Engine {
         guard songOnScreen == song else { return }
         explanation = answer.explanation
         found = nil
+        title = nil
         defer { timingChanged() }
         switch answer.content {
         case .found(let lyrics):
             found = lyrics
+            title = SongTitle(lyrics.track)
             let schedule = schedule(for: lyrics)
             let scales = schedule.cues.compactMap { $0.current?.scale }
             log.add("lyrics", ["record": lyrics.version.recordID, "timing": lyrics.version.lyrics.timing.rawValue, "unsure": lyrics.isUnsure,
@@ -433,7 +451,8 @@ final class Engine {
     }
 
     private func screensChanged() {
-        let layout = findNotch(textSize.points)
+        var layout = findNotch(textSize.points)
+        layout?.showsTitle = showsTitle
         if hasNotch != (layout != nil) { hasNotch.toggle() }
         log.add("screens", ["hasNotch": hasNotch])
         if let layout { view.change(layout: layout, options: view.options) }
@@ -480,8 +499,10 @@ final class Engine {
         var picture = IslandView.Picture(trackID: new.trackID, cue: new.cue, width: view.picture.width)
         if case .found(let schedule) = state.lyrics { picture.width = view.island.shelfWidth(forLine: schedule.widestLine) }
         if highlightsWords, new.cue?.current?.words.isEmpty == false { (picture.time, picture.later) = (new.time, new.later) }
+        // There is no cue unless the lyrics of this very song are there, so the title cannot come from another one.
+        if showsTitle, new.cue != nil { picture.title = title }
         view.show(picture, at: moment)
-        watchPointer(while: new.isOpen && drawsAtNotch && hasNotch)
+        watchPointer(while: picture.extent != .closed && drawsAtNotch && hasNotch)
         plan(new.changesAt)
     }
 
@@ -506,7 +527,7 @@ final class Engine {
         }
     }
 
-    /// Looks at the pointer ten times a second while the shelf is open. Waiting for movements would miss drags.
+    /// Looks at the pointer ten times a second while there is something in its way. Waiting for movements would miss drags.
     private func watchPointer(while isOpen: Bool) {
         guard isOpen != (pointer != nil) else { return }
         pointer?.cancel()
@@ -528,7 +549,7 @@ final class Engine {
 
     private func lookAtPointer() {
         let place = NSEvent.mouseLocation
-        let area = view.island.shelfFrame(width: view.picture.width).insetBy(dx: -8, dy: -8)
+        let area = view.island.shelfFrame(view.size).insetBy(dx: -8, dy: -8)
         fade.update(x: place.x, y: place.y, isNear: area.contains(place), at: Self.now)
         view.setFaded(fade.isFaded)
     }

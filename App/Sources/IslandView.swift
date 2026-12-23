@@ -1,7 +1,7 @@
 import AppKit
 import LyricsCore
 
-/// Draws the shelf and its two lines.
+/// Draws the shelf, its two lines and the title above them.
 ///
 /// Core Animation gets every change shortly before it is due, with an exact start time. So a line appears on time
 /// even if the app is busy at that moment, and nothing is redrawn in between.
@@ -14,7 +14,40 @@ final class IslandView: NSView {
         /// How far the settings have moved the lyrics. `time` includes it. Only told together with `time`.
         var later = 0.0
         var width: CGFloat
+        /// Of the song that the cue belongs to. Nil without a cue, or if the user does not want to see it.
+        var title: SongTitle?
         var isOpen: Bool { cue?.isOpen ?? false }
+
+        var extent: Extent {
+            if isOpen { return .open(width: width) }
+            return title == nil ? .closed : .resting
+        }
+    }
+
+    /// How much of the shelf there is.
+    enum Extent: Equatable {
+        case closed
+        /// Nothing is sung, and only the title is left.
+        case resting
+        case open(width: CGFloat)
+    }
+
+    /// The title is drawn once per song, or twice if the whole of it does not fit under the notch.
+    struct TitleRow {
+        var title: SongTitle
+        var width: CGFloat
+        var open: CALayer
+        /// The same layer, if it fits.
+        var resting: CALayer
+        var all: [CALayer] { open === resting ? [open] : [open, resting] }
+
+        func isShown(_ layer: CALayer, _ extent: Extent) -> Bool {
+            switch extent {
+            case .closed: false
+            case .resting: layer === resting
+            case .open: layer === open
+            }
+        }
     }
 
     /// One phrase on screen. It keeps its layer while it moves from the second row to the first.
@@ -35,6 +68,10 @@ final class IslandView: NSView {
     private let shelf = CAShapeLayer()
     private let text = CALayer()
     private var rows: [Int: Row] = [:]
+    /// What belongs to the title is only there while a title is shown.
+    private(set) var titleRow: TitleRow?
+    /// The resting shelf, behind the open one. Only if motion is reduced: then the open one fades away in front of it.
+    private var backdrop: CAShapeLayer?
     private var motion: ShelfMotion
 
     init(layout: IslandLayout, options: DisplayOptions = DisplayOptions()) {
@@ -65,6 +102,7 @@ final class IslandView: NSView {
         setFrameSize(layout.windowFrame.size)
         withoutAnimation {
             clearRows()
+            clearTitle()
             text.opacity = 0
             picture = Picture(width: 0)
             place()
@@ -101,16 +139,16 @@ final class IslandView: NSView {
             if new.trackID != old.trackID {
                 // Not one frame of the old song, not even while the shelf closes.
                 clearRows()
+                clearTitle()
             }
+            if let title = new.title { drawTitle(title, width: new.width, in: old.extent) }
             // Closing in a break leaves the lines as they are, and they fade with the shelf.
             if let cue = new.cue, rows.isEmpty || cue.current != old.cue?.current || cue.next != old.cue?.next {
                 let isNextLine = old.isOpen && new.isOpen && new.trackID == old.trackID && cue.index == (old.cue?.index ?? -1) + 1
                 showRows(cue, slides: isNextLine, at: start)
             }
             lightWords(new, exactly: new.later != old.later, at: start)
-            if new.isOpen != old.isOpen || (new.isOpen && new.width != old.width) {
-                moveShelf(isOpen: new.isOpen, width: new.width, at: start)
-            }
+            if new.extent != old.extent { moveShelf(from: old.extent, to: new.extent, at: start) }
         }
     }
 
@@ -122,15 +160,34 @@ final class IslandView: NSView {
         }
     }
 
-    private func moveShelf(isOpen: Bool, width: CGFloat, at start: Double) {
-        let goal = isOpen ? ShelfSize(width: width, drop: island.shelfHeight) : ShelfSize(width: island.notch.width, drop: 0)
+    /// The shelf as it is once nothing moves any more.
+    var size: ShelfSize { size(picture.extent) }
+
+    private func size(_ extent: Extent) -> ShelfSize {
+        switch extent {
+        case .closed: ShelfSize(width: island.notch.width, drop: 0)
+        case .resting: island.restingSize
+        case .open(let width): ShelfSize(width: width, drop: island.shelfHeight)
+        }
+    }
+
+    private func moveShelf(from old: Extent, to new: Extent, at start: Double) {
+        let goal = size(new)
+        let isOpen = if case .open = new { true } else { false }, wasOpen = if case .open = old { true } else { false }
         guard !options.reducesMotion else {
             // It keeps its shape while it fades out.
             if isOpen { shelf.path = island.outline(goal, middle: bounds.midX) }
             for layer in [shelf, text] { animate(layer, "opacity", to: Float(isOpen ? 1 : 0), eased(0.2, .easeOut), at: start) }
+            // One version of the title after the other, because two of them on top of each other cannot be read.
+            let swaps = old != .closed && new != .closed
+            for layer in titleRow?.all ?? [] {
+                let isShown = titleRow!.isShown(layer, new)
+                fade(layer, isShown, eased(swaps ? 0.1 : 0.2, .easeOut), at: swaps && isShown ? start + 0.1 : start)
+            }
+            if let backdrop { fade(backdrop, new != .closed, eased(0.2, .easeOut), at: start) }
             return
         }
-        motion = ShelfMotion(from: motion.size(at: start), to: goal, start: start, springs: isOpen)
+        motion = ShelfMotion(from: motion.size(at: start), to: goal, start: start, springs: isOpen || old == .closed)
 
         // One outline for every frame of a 120 Hz screen, because an outline halfway between two others is not a shelf.
         let frames = Int(motion.duration * 120)
@@ -144,9 +201,61 @@ final class IslandView: NSView {
 
         if isOpen {
             animate(text, "opacity", to: Float(1), eased(0.18, .easeOut), at: start + 0.12)
-        } else {
+        } else if wasOpen {
             animate(text, "opacity", to: Float(0), eased(0.10, .easeOut), at: start)
         }
+        for layer in titleRow?.all ?? [] {
+            let isShown = titleRow!.isShown(layer, new)
+            fade(layer, isShown, eased(isShown ? 0.18 : 0.10, .easeOut), at: isShown ? start + 0.12 : start)
+        }
+    }
+
+    // MARK: Title
+
+    /// Draws the title of a song, unless it is there already. `extent` is what the shelf looks like so far.
+    private func drawTitle(_ title: SongTitle, width: CGFloat, in extent: Extent) {
+        guard title != titleRow?.title || width != titleRow?.width else { return }
+        clearTitle()
+        let (size, contrast) = (island.titleSize, options.increasesContrast)
+        func layer(in width: CGFloat) -> CALayer {
+            let layer = CALayer()
+            let pixels = window?.backingScaleFactor ?? 2
+            if let image = LineText.image(title.fitted(to: width - 2 * IslandLayout.textPadding, size: size, increasesContrast: contrast), scale: pixels) {
+                layer.contents = image
+                layer.contentsScale = pixels
+                layer.bounds.size = CGSize(width: CGFloat(image.width) / pixels, height: CGFloat(image.height) / pixels)
+            }
+            layer.position = CGPoint(x: bounds.midX, y: island.titleRow)
+            content.addSublayer(layer)
+            return layer
+        }
+        let fits = title.width(size: size) <= island.restingSize.width - 2 * IslandLayout.textPadding
+        let open = layer(in: width)
+        let row = TitleRow(title: title, width: width, open: open, resting: fits ? open : layer(in: island.restingSize.width))
+        titleRow = row
+        for layer in row.all { layer.opacity = row.isShown(layer, extent) ? 1 : 0 }
+
+        guard options.reducesMotion else { return }
+        let backdrop = CAShapeLayer()
+        backdrop.fillColor = .black
+        backdrop.frame = bounds
+        backdrop.path = island.outline(island.restingSize, middle: bounds.midX)
+        backdrop.opacity = extent == .closed ? 0 : 1
+        backdrop.zPosition = -1
+        content.addSublayer(backdrop)
+        self.backdrop = backdrop
+    }
+
+    private func clearTitle() {
+        titleRow?.all.forEach { $0.removeFromSuperlayer() }
+        titleRow = nil
+        backdrop?.removeFromSuperlayer()
+        backdrop = nil
+    }
+
+    private func fade(_ layer: CALayer, _ isShown: Bool, _ animation: CABasicAnimation, at start: Double) {
+        guard layer.opacity != (isShown ? 1 : 0) else { return }
+        animate(layer, "opacity", to: Float(isShown ? 1 : 0), animation, at: start)
     }
 
     private func showRows(_ cue: LineSchedule.Cue, slides: Bool, at start: Double) {

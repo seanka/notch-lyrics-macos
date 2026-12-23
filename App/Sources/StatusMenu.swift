@@ -60,6 +60,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         menu.items.last?.isEnabled = true
         add(to: menu, "Highlight Words", #selector(toggleHighlight)).state = engine.highlightsWords ? .on : .off
         if engine.highlightsWords, engine.found?.version.lyrics.timing == .lines { add(to: menu, "This song has no times for single words") }
+        add(to: menu, "Show Song Title", #selector(toggleTitle)).state = engine.showsTitle ? .on : .off
         add(to: menu, "Look Up New Songs Online", #selector(toggleLookups)).state = engine.looksUpOnline ? .on : .off
         add(to: menu, "Clear Saved Lyrics…", #selector(clear))
         add(to: menu, "Settings…", #selector(settings))
@@ -155,6 +156,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func hideSong() { engine.hideLyricsForSong() }
     @objc private func ownChoice() { engine.useOwnChoice() }
     @objc private func toggleHighlight() { engine.setHighlightsWords(!engine.highlightsWords) }
+    @objc private func toggleTitle() { engine.setShowsTitle(!engine.showsTitle) }
     @objc private func toggleLookups() { engine.setLooksUpOnline(!engine.looksUpOnline) }
     @objc private func toggleLog() { engine.setSavesLog(!engine.log.writesByItself) }
     @objc private func allowLogin() { SMAppService.openSystemSettingsLoginItems() }

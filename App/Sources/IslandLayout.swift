@@ -16,6 +16,12 @@ nonisolated struct IslandLayout: Equatable {
     /// so that the two cannot be mixed up. Chosen by eye in milestone 5.
     static let unsungOpacity: Float = 0.72
     static let unsungOpacityInContrast: Float = 0.75
+    /// White of the song title and of the artist beside it. Both are easy to read, and neither is brighter than the
+    /// next line, so the current line stays the first thing one sees.
+    static let titleWhite: CGFloat = 0.6
+    static let artistWhite: CGFloat = 0.5
+    static let titleWhiteInContrast: CGFloat = 0.85
+    static let artistWhiteInContrast: CGFloat = 0.75
     private static let spaceAbove: CGFloat = 5
     private static let spaceBetween: CGFloat = 1
     private static let spaceBelow: CGFloat = 6
@@ -25,20 +31,32 @@ nonisolated struct IslandLayout: Equatable {
     var centre: CGFloat
     var screenTop: CGFloat
     var textSize: CGFloat
+    /// A small row with the title and the artist, between the notch and the current line.
+    var showsTitle = false
 
     /// 18 pt at a text size of 14, and in proportion to that.
     var rowHeight: CGFloat { (textSize * 18 / 14).rounded(.up) }
-    /// 48, 54 or 60 pt for text of 14, 16 or 18 pt.
-    var shelfHeight: CGFloat { Self.spaceAbove + 2 * rowHeight + Self.spaceBetween + Self.spaceBelow }
+    /// 48, 54 or 60 pt for text of 14, 16 or 18 pt. With the title 59, 65 or 72.
+    var shelfHeight: CGFloat { titleHeight + Self.spaceAbove + 2 * rowHeight + Self.spaceBetween + Self.spaceBelow }
 
     /// Middle of the current line, measured from the top of the screen.
-    var currentRow: CGFloat { notch.height + Self.spaceAbove + rowHeight / 2 }
+    var currentRow: CGFloat { notch.height + titleHeight + Self.spaceAbove + rowHeight / 2 }
     var nextRow: CGFloat { currentRow + rowHeight + Self.spaceBetween }
 
-    /// Large enough for every text size, so the window itself never changes.
+    /// 10 pt, or 11 with the largest text.
+    var titleSize: CGFloat { max((textSize * 10 / 16).rounded(), Self.smallestText) }
+    /// What the title adds to the shelf. Little more than the letters, because the row below has free space above it.
+    private var titleHeight: CGFloat { showsTitle ? titleSize + 1 : 0 }
+    var titleRow: CGFloat { notch.height + titleSize }
+    /// The shelf while nothing is sung: as wide as the notch, and just high enough for the title. The title stays where
+    /// it is while the shelf shrinks around it.
+    var restingSize: ShelfSize { ShelfSize(width: notch.width, drop: 2 * titleSize) }
+
+    /// Large enough for every text size, with and without the title, so the window itself never changes.
     var windowFrame: CGRect {
         var largest = self
         largest.textSize = 18
+        largest.showsTitle = true
         let size = CGSize(width: Self.widestShelf + 2 * Self.margin, height: notch.height + largest.shelfHeight + Self.margin)
         return CGRect(x: centre - size.width / 2, y: screenTop - size.height, width: size.width, height: size.height)
     }
@@ -48,8 +66,8 @@ nonisolated struct IslandLayout: Equatable {
     }
 
     /// The shelf below the notch, in screen coordinates.
-    func shelfFrame(width: CGFloat) -> CGRect {
-        CGRect(x: centre - width / 2, y: screenTop - notch.height - shelfHeight, width: width, height: shelfHeight)
+    func shelfFrame(_ size: ShelfSize) -> CGRect {
+        CGRect(x: centre - size.width / 2, y: screenTop - notch.height - size.drop, width: size.width, height: size.drop)
     }
 
     /// Nil if no built-in screen with a notch is in use.

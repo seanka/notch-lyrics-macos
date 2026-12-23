@@ -37,7 +37,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Notch Lyrics
-        CFBundleShortVersionString: "0.6"
+        CFBundleShortVersionString: "0.7"
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         NSAppleEventsUsageDescription: Notch Lyrics reads which song is playing in Spotify and how far along it is. It never controls playback.

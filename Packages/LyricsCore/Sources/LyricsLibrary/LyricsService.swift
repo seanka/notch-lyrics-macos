@@ -2,6 +2,8 @@ import Foundation
 import LyricsCore
 
 public struct FoundLyrics: Sendable {
+    /// The song they were found for, as Spotify named it.
+    public var track: Track
     public var version: LyricsVersion
     /// The record holds two timings that disagree, and the user has not said which one is right.
     public var isUnsure: Bool
@@ -187,7 +189,7 @@ public actor LyricsService {
     private func answer(from song: SavedSong) -> LyricsAnswer? {
         let correction = corrections.songs[song.track.id]
         if let shown = shown(in: song) {
-            let lyrics = FoundLyrics(version: shown.version, isUnsure: shown.isUnsure, isUsersChoice: shown.isUsersChoice,
+            let lyrics = FoundLyrics(track: song.track, version: shown.version, isUnsure: shown.isUnsure, isUsersChoice: shown.isUsersChoice,
                                      shift: correction?.shifts[shown.version.fingerprint] ?? 0)
             return LyricsAnswer(content: .found(lyrics), explanation: shown.isUsersChoice ? "you chose it" : song.reasons.joined(separator: ", "))
         }
