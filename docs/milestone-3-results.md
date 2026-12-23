@@ -45,7 +45,7 @@ Every rate in section 5 of the plan is unchanged. Spotify is still read once a s
 | **Display changes** | Automatic tests: new resolution, notch gone and back, change during sleep |
 | **Parked pointer**: lyrics return after 5 s, until the pointer moves | Automatic tests. Trembling by up to 2 pt does not count as moving. |
 | **Counting movements** | Automatic tests, and a log written by the app itself |
-| **Settings window behind others at launch** | It now stays above other windows until you click it. Not yet seen on screen. |
+| **Settings window behind others at launch** | It now stays above other windows until you click it. Checked on your screen: it opened in front of Safari. |
 
 I also fixed two faults that nobody had noticed:
 
@@ -61,6 +61,8 @@ swift test --package-path Packages/LyricsCore
 ```bash
 ./scripts/test-app.sh
 ```
+
+**Not built: the extra control window.** You can see the icon in the menu bar, so it is not needed.
 
 ## Counting movements
 
@@ -79,10 +81,9 @@ It counts what the music did. Pausing, skipping, calls and locking are listed ap
 ## What only you can do
 
 1. Play music for 10 minutes, so that the processor use can be measured.
-2. Say whether you can see the app's icon in the menu bar. If the notch hides it, a small window with the same controls is still to be built.
-3. Listen for 2 hours, save the event log and count.
-4. Close the lid or lock the Mac once while a song plays.
-5. Turn on Reduce Motion once, under Accessibility in System Settings, and see whether you like it.
-6. Leave the pointer on the lyrics for 5 seconds.
+2. Listen for 2 hours, save the event log and count.
+3. Close the lid or lock the Mac once while a song plays.
+4. Turn on Reduce Motion once, under Accessibility in System Settings, and see whether you like it.
+5. Leave the pointer on the lyrics for 5 seconds.
 
 Still open from milestones 1 and 2: Bluetooth timing, clicking tabs under the shelf, full-screen apps, real calls, 50 songs, and stop or go.

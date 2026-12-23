@@ -135,7 +135,7 @@ The drawing is from before milestone 0 and shows A with one line.
 - Open at login
 - Quit
 
-A crowded menu bar can hide this icon behind the notch. The shortcut still works. If the icon turns out to be hidden on your Mac, I add a small window with the same controls in milestone 3.
+A crowded menu bar can hide this icon behind the notch. The shortcut still works. On your Mac the icon is visible, so the small window planned for milestone 3 was not built.
 
 ## 5. How it works
 
