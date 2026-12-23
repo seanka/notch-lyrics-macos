@@ -97,8 +97,9 @@ public struct EventLogs: Sendable {
             }
         }
         runs = entries.values
-            .map { run in run.sorted { ($0.entry.seconds, $0.place) < ($1.entry.seconds, $1.place) }.map(\.entry) }
-            .sorted { Self.start(of: $0) < Self.start(of: $1) }
+            .map { run in run.sorted { ($0.entry.seconds, $0.place) < ($1.entry.seconds, $1.place) } }
+            .sorted { (Self.start(of: $0.map(\.entry)), $0[0].place) < (Self.start(of: $1.map(\.entry)), $1[0].place) }
+            .map { $0.map(\.entry) }
     }
 
     private static func start(of run: [LogEntry]) -> Date { run.lazy.compactMap(\.date).first ?? .distantPast }

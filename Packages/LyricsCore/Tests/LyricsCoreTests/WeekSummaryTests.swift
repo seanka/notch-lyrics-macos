@@ -32,6 +32,11 @@ struct WeekSummaryTests {
         }
     }
 
+    @Test func runsThatStartTogetherKeepTheirOrder() {
+        let names = (0..<20).map { "run\($0)" }
+        #expect(logs(names.map { start(at: 0, run: $0) }).runs.map { $0[0].run } == names)
+    }
+
     @Test func aSavedCopyCountsNothingTwice() {
         let own = [start(at: 0, run: "a"), line("song", at: 10), line("saved", at: 20), line("song", at: 30)]
         #expect(logs(own, Array(own.prefix(3))).runs.map(\.count) == [4])

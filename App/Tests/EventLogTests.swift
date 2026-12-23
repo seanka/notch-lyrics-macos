@@ -118,8 +118,9 @@ struct EventLogTests {
         #expect(logs.unreadable == 0)
         let week = WeekSummary(logs)
         #expect(week.runs.map(\.ending) == [.quit])
+        // Times in the log are cut to whole milliseconds.
         let byUser = week.hidden.filter { $0.reason == "hiddenByUser" }
-        #expect(byUser.count == 1 && byUser[0].length >= 0.3 && byUser[0].music >= 0.3)
+        #expect(byUser.count == 1 && byUser[0].length >= 0.29 && byUser[0].music >= 0.29)
         #expect(week.lineChanges > 0 || week.hidden.contains { $0.reason == "lookingUp" })
     }
 }
