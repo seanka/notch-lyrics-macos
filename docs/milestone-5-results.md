@@ -105,7 +105,7 @@ While Spotify buffers, the app took the stand-still for a small seek, again and 
 
 You asked for this because the buttons seemed to do nothing. They did move the lyrics, but only by 0.05 or 0.1 s, and the menu closed after every press. A small step was also hidden by the light, because a lit word never went dim again.
 
-I understood your request like this: a press must have an effect you can see. The lyrics move, and their speed stays the same. **If you meant something else, tell me.**
+I understood your request like this: a press must have an effect you can see. The lyrics move, and their speed stays the same. **You tried it on 23 December and confirmed that this is what you meant.**
 
 ### What it does now
 
@@ -145,4 +145,4 @@ I kept the proposed steps. In the invented song a word lasts 0.45 s, so 0.25 s v
 - **Mouse clicks after the first opening.** macOS drops artificial clicks from the second opening of a menu on, even in a plain menu without any of the app's code. There I used the keyboard, and pressed the button from the program.
 - **The Option key in the open menu.** Artificial events cannot hold it down. One test did move by 0.05 s once, which fits with Option being held on the keyboard at that moment. The tests no longer depend on it.
 - **VoiceOver itself.** The tests check what the app tells it, not how it sounds.
-- **Spotify, your headphones, and whether it does what you meant.** With a song playing, open the menu and press Later a few times.
+- **Your Bluetooth headphones.** Setting their value is still on the checklist for the week.

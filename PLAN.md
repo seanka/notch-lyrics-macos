@@ -434,7 +434,7 @@ You asked for this on 23 December. Before, a press moved 0.05 or 0.1 s and close
 - [x] A button that can do nothing is grey, and there is a way back to zero. **Yes, in the menu and in Settings.**
 - [x] Values you saved before stay as they are. **Yes.**
 - [x] It is installed. **Yes, version 0.6 since 23 December, 14:13.**
-- [ ] It does what you meant. **Only you can tell.**
+- [x] It does what you meant. **Yes, you confirmed it on 23 December, after trying version 0.6.**
 
 No other extra is started.
 
