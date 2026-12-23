@@ -27,13 +27,26 @@ You started this before stop or go. If the answer on 30 December is stop, it may
 | With the switch off, the drawing is as in version 0.4 | **Done** | 160 moments compared pixel by pixel, at three text sizes, with Reduce Motion and with Increase Contrast: no difference |
 | The light follows whatever happens to the song | **Done in tests** | Pause, resume, seek, a correction of 0.04 to 0.25 s, a changed delay, buffering and a song change, each in the middle of a line. Not yet with the real Spotify. |
 | The words fit what you hear | Open | Only you can tell |
-| At most 0.5% on average with the light on | Open | Estimate: about 0.48%. The 10 minutes in the real app are not measured yet, see below |
+| At most 0.5% on average with the light on | **Not met** | 0.80% over 10 minutes. Without two bursts, whose cause is not known yet, 0.47%. See below |
 | Installed | **Done** | Version 0.5 runs from Applications |
-| You turned it on, and want to keep it on | Open | Your decision |
+| You turned it on, and want to keep it on | Open | It is on, and you saw the words light up with the real Spotify. Keeping it is your decision |
 
 ## Processor use
 
-**The app itself: next to nothing.** One line takes the app 0.19 ms without the light and 0.29 ms with it, over 600 lines each. While an invented song played, the measuring program used 0.05% without the light and 0.07% with it. On top of the 0.46% from milestone 3, that makes about 0.48%. This is an estimate: the 10 minutes in the real app are still to be measured.
+**Ten minutes in the real app, with the light on: 0.80%. That is over the limit of 0.5%.** Measured on 23 December from 13:08 to 13:18, in steps of 10 s. Only time with the screen on, the Mac unlocked and Spotify playing counted. I fixed that rule before the test, and left nothing out.
+
+| | Time | Processor use |
+|---|---|---|
+| All of it | 10 min 8 s | **0.80%** |
+| First burst, 13:08:38 to 13:09:18 | 41 s | 3.1% |
+| Second burst, 13:13:22 to 13:14:02 | 41 s | 2.8% |
+| Everything else | 8 min 47 s | 0.47% |
+
+I split off the bursts after seeing the numbers, so the 0.47% explains the result but does not replace it. Each burst took more than 1 s of processor time. The light needs about 0.1 ms per line, so it cannot be the cause by itself. In milestone 3, opening the settings for 8 s also cost about 1 s. Whether that is what happened here is not known.
+
+A first try the same day does not count: the screen went off after 190 s. Until then it was 0.45%. With the screen off, the app used 0.01%.
+
+**The light itself: next to nothing.** One line takes the app 0.19 ms without the light and 0.29 ms with it, over 600 lines each. While an invented song played, the measuring program used 0.05% without the light and 0.07% with it. On top of the 0.46% from milestone 3, that makes about 0.48%. The quiet parts of the real test fit that.
 
 **macOS: a little more.** The window server draws what the app hands over. In four quiet moments, with a new line about every 3.5 s:
 
@@ -55,7 +68,7 @@ Two things keep it low. Each phrase is one animation, handed over once, so the a
 
 **Difficult text.** Words that overlap, repeat or run backwards in time, Japanese and Thai without spaces, Hebrew from right to left, both directions in one line, emoji, and smaller text. If the words in a file do not add up to its line, that line stays as it is now.
 
-**The installed copy.** Version 0.5 runs from Applications, signed by team `GHTUG2YU8H`. The app was quit in the normal way and was closed for 70 seconds. The switch is off, and your text size and the other settings I looked at carried over. With the switch off it used 0.40% over 50 s. That is not the 10-minute test, and I did not check whether music was playing.
+**The installed copy.** Version 0.5 runs from Applications, signed by team `GHTUG2YU8H`. The app was quit in the normal way and was closed for 70 seconds. The switch was off then, and your text size and the other settings I looked at carried over. With the switch off it used 0.40% over 50 s. That is not the 10-minute test, and I did not check whether music was playing.
 
 **Not checked after the installation:** what the log of the week holds since the restart, and how the shelf looks. I did not look at your screen.
 
@@ -74,6 +87,7 @@ While Spotify buffers, the app took the stand-still for a small seek, again and 
 
 ## Worth knowing
 
+- You noticed that many of your songs have no word timing. If the first match has none, the app already searches LRCLIB for another version that does. In a chart of 47 songs in milestone 2, 11 had none. How many of yours have none is not counted yet.
 - In very fast songs, words light up faster than 0.18 s apart. In Rap God that is more than half of them, so it looks more like a wave.
 - After a correction under 0.25 s, a word that is lit stays lit. The light waits instead of going back.
 - Version 0.5 is on this branch only. Installing from the branch of milestone 4 would bring back version 0.4. That is also the way back, if you want it: quit the app, then run `scripts/install-app.sh` there.
