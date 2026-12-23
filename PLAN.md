@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written, tested and signed. You switched to it on 23 December: see [docs/milestone-2-results.md](docs/milestone-2-results.md). You also chose to build milestone 3 before the decision. It is written, tested and signed, and still has to run on your screen: see [docs/milestone-3-results.md](docs/milestone-3-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
+Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written, tested and signed. You switched to it on 23 December: see [docs/milestone-2-results.md](docs/milestone-2-results.md). You also chose to build milestone 3 before the decision. It is written, tested and signed, and has run at your notch since 23 December: see [docs/milestone-3-results.md](docs/milestone-3-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -148,6 +148,7 @@ notch-lyrics/
   Packages/LyricsCore/        tested without a window or a signature
    LyricsCore                 logic only: no windows, no network, no files
     PlaybackState             what is playing, and what to do when that changes
+    SongCheck                 makes sure a position belongs to the song it is reported for
     PlaybackClock             predicts the position between readings
     LineSchedule              which line now, when the next change is due
     LRCParser                 line-timed lyrics
@@ -179,7 +180,7 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 ### Reading Spotify
 
 - Raw Apple Events go to the running Spotify process from a background queue, once a second. Addressing the process instead of the app name means our app cannot relaunch Spotify by accident. *Measured:* 2 to 30 ms per reading, depending on conditions. Plan for 30.
-- State and position come from one reading. The track ID is read before and after, and the reading is dropped if it changed. A position reading that took longer than 50 ms is ignored.
+- State and position come from one reading. The track ID is read before and after, and the reading is dropped if it changed. "Before" can be the end of the previous reading if that is at most 2 s old, which saves one question a second. A position reading that took longer than 50 ms is ignored.
 - Between readings the app predicts the position. *Measured:* off by 1.4 ms typically, and by no more than 4 ms in 95% of readings.
 - Compared with the prediction, a difference under 40 ms is ignored, 40 to 250 ms is corrected silently, and 250 ms or more is confirmed by a second reading and treated as a seek.
 - Spotify's own change notifications only trigger an earlier reading. Nothing depends on them. *Measured:* they arrive on track changes (10 of 10), pauses (14 of 14) and resumes (9 of 10), but never on a seek (0 of 27).
@@ -328,7 +329,7 @@ Reduce Motion, Increase Contrast, sleep and wake, display changes, parked pointe
 Done when each of these is ticked. Details are in [docs/milestone-3-results.md](docs/milestone-3-results.md).
 
 - [ ] Shelf openings and closings caused by the music are counted over at least 2 hours of your own listening. About 80 per hour is expected. More than 120 means the closing rules need work. **The counting works. It needs 2 hours of your music.**
-- [ ] The app averages at most 0.5% CPU over 10 minutes of playback. **0.34% over 45 s off screen. Not yet measured for 10 minutes on your screen.**
+- [ ] The app averages at most 0.5% CPU over 10 minutes of playback. **0.46% without the menu, over 9 minutes. 0.75% over the full 10 minutes, in which you also used the menu and the settings. You decide whether that counts.**
 - [x] After waking the Mac, the line is right or hidden within 2 s. **Yes, in automatic tests. Not yet with a Mac that really slept.**
 
 ### Milestone 4: live with it
