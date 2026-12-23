@@ -63,6 +63,12 @@ struct LRCLIBTests {
         #expect(try await web.search(title: "Quiet Lamp", artist: "Lamp").map(\.id) == [7])
     }
 
+    @Test func aQuestionLRCLIBCannotAnswerCountsAsNotFound() async throws {
+        let fake = FakeWeb()
+        fake.busyAnswers = [(400, nil)]
+        #expect(try await fake.web().record(for: Song.track()) == nil)
+    }
+
     @Test func sendsNothingWhileItIsNotAllowed() async {
         let fake = FakeWeb()
         let web = fake.web()

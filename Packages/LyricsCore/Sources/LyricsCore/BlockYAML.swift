@@ -230,20 +230,42 @@ private struct Reader {
         .unrecognised(line: (index ?? next) + 1)
     }
 
+    // A song with a time for every word has thousands of lines, so these look at bytes where that is enough. Regular
+    // expressions took more than thirty times as long.
+
+    /// Letters, digits and underscores, then a colon at the end of the line or before a space.
     private static func keyAndValue(_ line: Substring) -> (key: String, value: Substring)? {
-        guard let match = line.prefixMatch(of: /([A-Za-z_][A-Za-z0-9_]*):(?=\s|$)/) else { return nil }
-        return (String(match.1), line[match.range.upperBound...])
+        guard let colon = line.utf8.firstIndex(where: { !isKeyByte($0) }), line.utf8[colon] == UInt8(ascii: ":"),
+              let first = line.utf8.first, colon > line.startIndex, !(UInt8(ascii: "0")...UInt8(ascii: "9")).contains(first) else { return nil }
+        let value = line[line.utf8.index(after: colon)...]
+        guard value.first?.isWhitespace ?? true else { return nil }
+        return (String(line[..<colon]), value)
+    }
+
+    private static func isKeyByte(_ byte: UInt8) -> Bool {
+        switch byte {
+        case UInt8(ascii: "a")...UInt8(ascii: "z"), UInt8(ascii: "A")...UInt8(ascii: "Z"),
+             UInt8(ascii: "0")...UInt8(ascii: "9"), UInt8(ascii: "_"): true
+        default: false
+        }
+    }
+
+    /// Printable ASCII, and not a space.
+    private static func isVisible(_ byte: UInt8?) -> Bool {
+        byte.map { (0x21...0x7E).contains($0) } ?? false
     }
 
     private static func indent(of line: Substring) -> Int {
-        line.prefix { $0 == " " }.count
+        line.utf8.prefix { $0 == UInt8(ascii: " ") }.count
     }
 
     private static func isBlank(_ line: Substring) -> Bool {
-        line.allSatisfy(\.isWhitespace)
+        if isVisible(line.utf8.first(where: { $0 != UInt8(ascii: " ") })) { return false }
+        return line.allSatisfy(\.isWhitespace)
     }
 
     private static func trimmed(_ line: Substring) -> Substring {
+        if isVisible(line.utf8.first), isVisible(line.utf8.last) { return line }
         var line = line.drop { $0.isWhitespace }
         while line.last?.isWhitespace == true { line.removeLast() }
         return line

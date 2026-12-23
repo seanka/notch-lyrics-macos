@@ -12,7 +12,8 @@ public enum LRCParser {
         for rawLine in source.split(whereSeparator: \.isNewline) {
             var rest = rawLine.drop { $0.isWhitespace || $0 == "\u{FEFF}" }
 
-            if let match = rest.wholeMatch(of: /\[offset:\s*([+-]?\d{1,7})\s*\]\s*/.ignoresCase()) {
+            // Looking first saves most of the time, because trying a regular expression on every line is slow.
+            if rest.prefix(7).lowercased() == "[offset", let match = rest.wholeMatch(of: /\[offset:\s*([+-]?\d{1,7})\s*\]\s*/.ignoresCase()) {
                 offsetMS = Int(match.1) ?? 0
                 continue
             }
@@ -43,7 +44,7 @@ public enum LRCParser {
 
     /// Removes the word times that some files put inside a line, as in `<00:12.34>`.
     private static func cleaned(_ text: Substring) -> String {
-        text.replacing(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/, with: "")
+        (text.contains("<") ? text.replacing(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/, with: "") : text)
             .split(whereSeparator: \.isWhitespace)
             .joined(separator: " ")
     }

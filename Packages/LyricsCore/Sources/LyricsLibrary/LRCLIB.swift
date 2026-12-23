@@ -95,7 +95,9 @@ public actor LRCLIB {
         switch response.statusCode {
         case 200:
             return data
-        case 404:
+        case 404, 400:
+            // 400 means that it cannot answer this at all, such as for a track of more than an hour. Asking again
+            // would not help.
             return nil
         case 429, 503:
             // LRCLIB asks for up to 30% on top, so that not everyone returns at the same moment.
