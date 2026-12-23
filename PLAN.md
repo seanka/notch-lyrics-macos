@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
+Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written and tested, but you have not used it yet: see [docs/milestone-2-results.md](docs/milestone-2-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -144,7 +144,8 @@ A crowded menu bar can hide this icon behind the notch. The shortcut still works
 notch-lyrics/
   PLAN.md
   project.yml                 xcodegen project, Swift 6 mode, fixed signing identity
-  Packages/LyricsCore/        logic only: no windows, no network, fully testable
+  Packages/LyricsCore/        tested without a window or a signature
+   LyricsCore                 logic only: no windows, no network, no files
     PlaybackState             what is playing, and what to do when that changes
     PlaybackClock             predicts the position between readings
     LineSchedule              which line now, when the next change is due
@@ -152,10 +153,12 @@ notch-lyrics/
     LyricsfileParser          word-timed lyrics (LRCLIB's own format)
     TitleCleaner, RecordPicker
     PhraseSplitter
+   LyricsLibrary              network and files
+    LRCLIB, LyricsService     talk to LRCLIB, and decide when to ask
+    LyricsStore               saved lyrics, and your corrections in a separate file
+   LyricsCheck                a command that lists the lyrics chosen for a list of songs, and why
   App/
     SpotifyReader             asks Spotify what is playing
-    LyricsService             talks to LRCLIB
-    LyricsStore               saved lyrics, and your corrections in a separate file
     SystemWatcher             sleep, lock, displays, sound output, microphone in use
     Engine                    connects the parts and hands each change over on time
     IslandPanel, IslandView   the window and the drawing
@@ -213,17 +216,25 @@ A record is rejected if any of these is true:
 - One side is a different version. Only known harmless endings are removed (Remastered, feat., From, Single Version). Any other bracketed or dashed text must match, including language versions and re-recordings.
 - It has fewer than 5 lines, or its last line starts more than 2 s after the song ends.
 
-Several records often pass. Language comes first: if they exist in more than one script, the original script wins. After that, ties go to the exact album, then to timing that other distinct records agree with, never to the order the server returned them in. A closer length does not win by itself: for a 236.3 s "Love Story" you preferred the timing of the 235 s record to that of a 236 s one.
+Added in milestone 2, after looking at real records:
+
+- The album can give a version away. "Love Story" on a tour album is rejected, although its title is plain.
+- Two different guests in the titles mean two versions.
+- If Spotify's title says "instrumental", nothing is shown and nobody is asked. LRCLIB holds sung lyrics under such titles.
+- If records with the right title and artist say "instrumental", they win over lyrics without word timing, unless there are more different timings than such records. The words of a sung "Take Five" are filed under the instrumental, copied with 10 different lengths. In about 260 records of sung songs, not one was wrongly marked instrumental.
+
+Several records often pass. Language comes first: if they exist in more than one script, the original script wins. After that comes word timing, which is why step 5 searches for it. Then ties go to the exact album, then to timing that other distinct records agree with, never to the order the server returned them in. A closer length does not win by itself: for a 236.3 s "Love Story" you preferred the timing of the 235 s record to that of a 236 s one.
 
 **One timing source per song, never mixed.** The rule is to use the word-timed data when its text matches the record's own line-timed text at 80% or more, otherwise the line-timed text. If the two differ by more than 0.35 s, the song is marked unsure. You confirmed the word timing by ear on all three songs, the third one with some doubt.
 
-**"Wrong lyrics"** first offers the other timing of the same record, then searches for other records. Versions with the same text and line times count as one, so every press changes something. When none are left, the menu says so and offers to hide lyrics for this song. A timing change is saved with the version it was made for.
+**"Wrong lyrics"** first offers the other timing of the same record, then searches for other records. Versions with the same text and line times count as one, so every press changes something. When none are left, the menu says so and offers to hide lyrics for this song. A timing change is saved with the version it was made for. The menu can also go back to the app's own choice.
 
 ### Saving
 
 - The full LRCLIB record is saved with its ID and date, in `~/Library/Application Support/NotchLyrics`. Word timing is kept from day one, so adding the highlight later needs no new downloads.
 - Your corrections and timing changes live in a separate file that updates never touch.
-- Line-only and unsure songs are checked again after 30 days, others after 180. A better version is used from the next play, never in the middle of a song.
+- Line-only and unsure songs are checked again after 30 days, others after 180. A better version is used from the next play, never in the middle of a song. A version you chose or whose timing you changed is never replaced.
+- "Clear Saved Lyrics" keeps your corrections unless you tick a box to delete them too.
 - "Not found" is retried after 1 day, then 7, then 30. A network failure is never saved as "not found".
 - If LRCLIB says it is busy, the app waits as long as it is told to.
 
@@ -293,13 +304,13 @@ Done when each of these is ticked. Details are in [docs/milestone-1-results.md](
 
 Search fallback, all rejection rules, saved lyrics, "Wrong lyrics", timing changes, "Look up new songs online" and "Clear saved lyrics".
 
-Done when:
+Done when each of these is ticked. Details are in [docs/milestone-2-results.md](docs/milestone-2-results.md).
 
-- [ ] For 50 songs you actually listen to, the app lists which lyrics it chose and why. You check by ear the 15 it is least sure of, and none is from a different song or version.
+- [ ] For 50 songs you actually listen to, the app lists which lyrics it chose and why. You check by ear the 15 it is least sure of, and none is from a different song or version. **The list works. It needs your songs and your ears.**
 - [ ] The share of those 50 songs with lyrics is written down, and you decide whether it is enough.
-- [ ] The regression songs in section 8 give the listed results, and so do your own five.
-- [ ] A song played before works with Wi-Fi off.
-- [ ] Skipping ten songs quickly sends no more than one or two requests.
+- [ ] The regression songs in section 8 give the listed results, and so do your own five. **The regression songs do. Your five are not named yet.**
+- [x] A song played before works with Wi-Fi off. **Yes, in an automatic test with a network that fails. Not yet with Wi-Fi really off.**
+- [x] Skipping ten songs quickly sends no more than one or two requests. **Yes, two at most, in an automatic test. Not yet with the real Spotify.**
 
 ### Milestone 3: polished
 

@@ -249,7 +249,7 @@ struct RecordPickerTests {
 
     // MARK: Instrumentals
 
-    /// The words of a sung version of "Take Five" are filed under the instrumental, copied with a dozen lengths.
+    /// The words of a sung version of "Take Five" are filed under the instrumental, copied with 10 different lengths.
     @Test func wordsFiledUnderAnInstrumental() {
         let track = Records.track("Take Five", "The Dave Brubeck Quartet", album: "Time Out", length: 328.8)
         let copies = [(30415150, 327.0), (30629006, 328), (29946936, 327)].map {
