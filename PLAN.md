@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.6 is in Applications, since 14:13 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.6 is in Applications, since 14:13 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Version 0.7, with the song title and the artist, is built but **not installed**. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md), [song title](docs/song-title-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -12,7 +12,7 @@ It is meant to replace Dynamic Lyrics, the app you use now. Both draw at the not
 
 Lyrics come from LRCLIB, a free database run by volunteers.
 
-Left out of version 1: album art, song title, playback buttons, themes, unsynced lyrics, other music players and external displays.
+Left out of version 1: album art, playback buttons, themes, unsynced lyrics, other music players and external displays. The song title was on this list too, until you asked for it on 23 December. It is now an extra with its own switch, see [milestone 5](#third-extra-song-title-and-artist).
 
 This replaces something I suggested earlier: album art, and an island that expands when you hover. Expanding when you hover over the lyrics would block the tab underneath. Expanding only over the notch itself is possible, but I left it out to keep version 1 small. Tell me if you want it.
 
@@ -32,6 +32,7 @@ This replaces something I suggested earlier: album art, and an island that expan
 | 4d | Whether the app saves its event log by itself, asked on 23 December | Yes | Once a minute, only on this Mac, deleted after 14 days. The menu turns it off. |
 | 4e | How words light up, chosen by eye on 23 December | Each word fades to white, with a soft contrast | Unsung words are 72% white, brighter than the next line. You turned down a stronger contrast (50%) and a light that sweeps through each word. |
 | 4f | Earlier and Later, asked for on 23 December because a press seemed to do nothing | A press must have an effect you can see | One press moves the lyrics 0.25 s, at once, also in the middle of a line and while paused. The menu stays open for it. How I understood it: the lyrics move, their speed stays the same. |
+| 4g | Song title and artist, asked for on 23 December, chosen by eye from four looks | A small line in the middle, above the lyrics. While nothing is sung, the shelf does not close but shrinks to the width of the notch and keeps the title. | The shelf is 11 pt higher, and 20 pt stay covered in breaks. Off until you turn it on. |
 
 ### What "better" means
 
@@ -102,6 +103,13 @@ The drawing is from before milestone 0 and shows A with one line.
 - The maximum width stays the same at every text size, so larger text means more split lines. The shelf is 48 pt high at 14 pt, 54 at 16 and 60 at 18. *Measured* on 12 well-known songs: 0.3% of lines at 14 pt, 5% at 16 and 12% at 18. With the 400 pt of before it was 5, 12 and 22%.
 - All positions are read from macOS at launch and when displays change. None are fixed in the code.
 
+With "Show Song Title" on:
+
+- Title and artist stand in one row above the lyrics, centred, 10 pt semibold (11 at a text size of 18). The title is 60% white, the artist 50%. They change only with the song.
+- The shelf is 59, 65 or 72 pt high instead of 48, 54 or 60. Its width and the way lines are split stay the same.
+- While nothing is sung, only the title is left: 220 pt wide, exactly like the notch, and 20 pt high (22 at a text size of 18).
+- What does not fit ends in "…", for the title and the artist separately. Nothing scrolls. Notes like "feat. …" or "Remastered 2011" are left out. "Live", "Remix" and everything the app is not sure about stay.
+
 ### Behaviour
 
 | Situation | What you see |
@@ -110,7 +118,8 @@ The drawing is from before milestone 0 and shows A with one line.
 | Line being sung, with "Highlight Words" on | Words that are not sung yet are 72% white. Each fades to full white in 0.18 s, at its real time and not early. Only with word timing. Other lines look as before. |
 | Short break | The last line stays, with the next one below it |
 | Long break (8 s or more, see section 5) | The shelf closes, then reopens 0.6 s before the next line |
-| Skip to another song | The old line disappears as soon as the app notices. Spotify announces track changes, so this is normally immediate, and about 1 s at worst. |
+| Nothing is sung, with "Show Song Title" on | Before the first line, in long breaks and after the last line, the shelf shrinks to the title instead of closing. It widens again when it would otherwise open. |
+| Skip to another song | The old line, and the old title, disappear as soon as the app notices. Spotify announces track changes, so this is normally immediate, and about 1 s at worst. |
 | Seek within a song | The correct line, without animation, within about 1 s. Spotify does not announce seeks, so this cannot be faster without reading more often. |
 | Paused | The line stays 2 s, then the shelf closes |
 | You press Later | The lyrics are held back at once. Words that are not due yet go dim again, and the previous line comes back if it is still due. |
@@ -126,8 +135,8 @@ The drawing is from before milestone 0 and shows A with one line.
 | Playing on another device | Not tested in version 1. If the position jumps around, hidden with the reason. |
 | Permission refused or removed | Hidden. The menu has a button to the right settings page. |
 | Spotify closed, Mac asleep or locked | Hidden, and the app stops checking |
-| Reduce Motion is on | Fades only, nothing slides |
-| Increase Contrast is on | The next line is 85% white instead of 60%, and unsung words are 75% instead of 72% |
+| Reduce Motion is on | Fades only, nothing slides, and the shelf does not grow or shrink |
+| Increase Contrast is on | The next line is 85% white instead of 60%, and unsung words are 75% instead of 72%. The song title is 85% instead of 60%, the artist 75% instead of 50%. |
 
 ### Menu bar icon
 
@@ -140,6 +149,7 @@ The drawing is from before milestone 0 and shows A with one line.
   - With the keyboard: up and down to the row, then left for Earlier, right for Later, 0 for zero. VoiceOver treats a row as one control that goes up and down.
 - Text size
 - Highlight words, on or off. Off until you turn it on.
+- Show song title, on or off. Off until you turn it on.
 - Look up new songs online, on or off
 - Clear saved lyrics
 - Open at login. It shows what macOS says, and works only for the copy in Applications.
@@ -183,6 +193,7 @@ notch-lyrics/
     Engine                    connects the parts and hands each change over on time
     IslandPanel, IslandView   the window and the drawing
     WordLight                 dims the words of the current line until they are sung
+    SongTitle                 fits title and artist into one row
     SettingsWindow            also asks for the Spotify permission
     StatusMenu, Shortcut, LoginItem
     TimingRow                 Earlier and Later in the menu, which stays open for them
@@ -211,15 +222,15 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 
 ### Window and pointer
 
-- One transparent window, 456 by 106 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
+- One transparent window, 456 by 117 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
 - It sits at menu bar level plus 3 and joins all desktops. It uses `.fullScreenNone` to stay out of full-screen apps, set once at launch. Leaving out `fullScreenAuxiliary`, the original plan, was not enough: the shelf stayed visible over Safari. With `.fullScreenNone` you did not see it, but the log has one miss in four, right after the setting was changed. Milestone 1 confirms it. Possible fallback: a Dock window at layer 20 was listed on the desktop 9 of 9 times and never in full screen (0 of 10).
-- While the shelf is visible, the app reads the pointer position 10 times a second. Listening for mouse movement would miss drags.
+- While the shelf is visible, also the small one with only the title, the app reads the pointer position 10 times a second. Listening for mouse movement would miss drags.
 - The settings window is released when it closes. *Measured:* closed but kept, it used about 0.9% CPU, more than everything else together.
 - While music plays, the app asks macOS not to slow it down (App Nap), without keeping the Mac awake.
 
 ### Drawing on time
 
-Each line is handed to Core Animation 0.05 s early with an exact start time, so a seek or skip has little to undo. Nothing redraws every frame. Timers use zero tolerance. *Measured:* the default Swift timer was typically 114 ms late, zero tolerance about 2 ms.
+Each line is handed to Core Animation 0.05 s early with an exact start time, so a seek or skip has little to undo. Nothing redraws every frame. The song title is drawn once per song. Timers use zero tolerance. *Measured:* the default Swift timer was typically 114 ms late, zero tolerance about 2 ms.
 
 The light on the words of a line is one animation, handed over together with the line. The app does nothing more until the next line, unless the clock changes: a pause, a seek, a correction, the delay of the sound output or the timing of the song. Then a new animation takes over from the light as it is. After a correction under 250 ms, a word that is lit stays lit.
 
@@ -436,6 +447,18 @@ You asked for this on 23 December. Before, a press moved 0.05 or 0.1 s and close
 - [x] It is installed. **Yes, version 0.6 since 23 December, 14:13.**
 - [x] It does what you meant. **Yes, you confirmed it on 23 December, after trying version 0.6.**
 
+#### Third extra: song title and artist
+
+You asked for this on 23 December. Details are in [docs/song-title-results.md](docs/song-title-results.md).
+
+- [x] You picked the look by eye from four. **The small line in the middle, and a small shelf instead of none while nothing is sung.**
+- [x] With the switch off, the drawing is the same as in version 0.6. **Yes, compared pixel by pixel in 648 pictures.**
+- [x] The title never belongs to another song than the lyrics. **Yes, in automatic tests, also after quick skips. Not yet with the real Spotify.**
+- [x] Long titles, other scripts, a missing artist, Reduce Motion and Increase Contrast. **Yes, in automatic tests, and I looked at pictures of each.**
+- [ ] The app stays within 0.5% on average with the title on. **In a short test with an invented song, yes: 0.25% in lines and 0.17% in breaks. Not measured in the real app.**
+- [ ] It is installed. **No. You decide, because the app has to be closed for it.**
+- [ ] It is what you meant, and you want to keep it on. **Only you can tell.**
+
 No other extra is started.
 
 ## 7. Ideas
@@ -448,7 +471,7 @@ No other extra is started.
 | Lyrics beside the notch in full-screen apps | Possible: in milestone 0 the shelf showed over full-screen Safari with the original window setting. Promising, because I expect that strip to be black and empty. It must hide when the pointer reaches the top of the screen, because the menu bar appears there. Untested, and only worth it if you start using full screen. |
 | Bookmark a moment: a shortcut saves the song and the time in it | Cheap and personal. Good candidate. |
 | Hide in chosen apps, for example Safari | Useful if the strip bothers you in only one or two apps. |
-| Thin line under the notch that shrinks as the next line approaches | Charming, but adds movement. Only if long breaks feel empty. |
+| Thin line under the notch that shrinks as the next line approaches | Charming, but adds movement. Only if long breaks feel empty. With the song title on, they no longer are. |
 | Translation or Latin letters under the line | Only if you listen in languages you don't read. Makes the covered strip much taller. |
 | A made-up word highlight for songs without word timing | No. It would be visibly wrong and make the real one look unreliable. |
 | Audio bars that move to the beat | No. Constant movement that tells you nothing, and it probably needs permission to record audio. |
@@ -475,9 +498,9 @@ Lyrics text never goes into the repository. Test files use real timestamps with 
 | Take Five (Dave Brubeck) | Instrumental | Hidden, menu says "Instrumental" |
 | Your five songs (not named yet) | What Dynamic Lyrics gets wrong for you | Right lyrics, or nothing with a reason |
 
-**Playback cases:** natural track change, ten quick skips, seek forward and back, a 2 s and a 2 h pause, a resume 0.3 s past the paused position, one failed reading, repeat one, buffering, sleep in the middle of a line, Spotify quitting in the middle of a line, permission removed, slow replies, and a lookup that finishes after the song has changed. For the light on the words also: a correction of up to 0.25 s, a changed delay, and each of these in the middle of a line. For Earlier and Later: a press in both directions, in the middle of a line, across lines, while paused and at the limits, with the light on and off.
+**Playback cases:** natural track change, ten quick skips, seek forward and back, a 2 s and a 2 h pause, a resume 0.3 s past the paused position, one failed reading, repeat one, buffering, sleep in the middle of a line, Spotify quitting in the middle of a line, permission removed, slow replies, and a lookup that finishes after the song has changed. For the light on the words also: a correction of up to 0.25 s, a changed delay, and each of these in the middle of a line. For Earlier and Later: a press in both directions, in the middle of a line, across lines, while paused and at the limits, with the light on and off. For the song title: quick skips, a song without lyrics in between, breaks, pauses, and turning the switch on in the middle of a song.
 
-**The rule that must always hold:** once the app has noticed a track change, no line from the previous song is visible, whatever order events arrive in.
+**The rule that must always hold:** once the app has noticed a track change, no line and no title from the previous song is visible, whatever order events arrive in.
 
 ## 9. Known, unknown and risky
 
