@@ -352,6 +352,19 @@ struct LyricsServiceTests {
         #expect(try bench.store.loadCorrections().songs[track.id]?.shifts.count == 1, "zero is not stored")
     }
 
+    /// Files from before hold steps of 0.1 s.
+    @Test func aSavedShiftStaysExactlyAsItIs() async throws {
+        let bench = Bench()
+        bench.web.exact = [Song.record(1, lines: 10)]
+        await bench.play(track)
+        await bench.service.shift(track.id, by: 0.3)
+        guard case .answer(let answer) = await Bench.play(track, on: bench.relaunched())[0] else { return }
+        #expect(answer.found?.shift == 0.3)
+        let service = bench.relaunched()
+        #expect(await service.shift(track.id, by: TimingStep.normal) == 0.55)
+        #expect(await service.shift(track.id, by: -TimingStep.normal) == 0.3)
+    }
+
     @Test func aVersionTunedByEarIsNotReplaced() async {
         let bench = Bench()
         bench.web.exact = [Song.record(1, lines: 10)]

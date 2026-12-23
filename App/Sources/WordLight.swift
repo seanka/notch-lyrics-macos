@@ -40,9 +40,9 @@ final class WordLight {
         layer.add(animation, forKey: "backgroundColor")
     }
 
-    /// Lights the words by this clock from `start` on, and carries on from the light so far.
-    func follow(_ time: LyricsTime, from start: Double) {
-        let new = Highlight(words, time: time, from: start, after: highlight)
+    /// Lights the words by this clock from `start` on, and carries on from the light so far, unless it has to be right at once.
+    func follow(_ time: LyricsTime, from start: Double, exactly: Bool = false) {
+        let new = Highlight(words, time: time, from: start, after: exactly ? nil : highlight)
         highlight = new
         let first = new.moments[0], last = new.moments[new.moments.count - 1]
         layer.colors = colors(last.lit)

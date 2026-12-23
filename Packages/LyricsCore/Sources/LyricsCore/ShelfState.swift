@@ -31,6 +31,8 @@ public struct ShelfState: Equatable, Sendable {
         case delay(Double)
         /// The same for one song, on top of the sound output. It can arrive after the song has changed.
         case shift(Double, trackID: String)
+        /// The user has just moved the lyrics by one of these two, and wants to see it.
+        case movedByUser
     }
 
     /// Why nothing is shown.
@@ -47,6 +49,8 @@ public struct ShelfState: Equatable, Sendable {
         public var cue: LineSchedule.Cue?
         /// Where the song is in the lyrics, with every setting included. Nil whenever the cue is.
         public var time: LyricsTime?
+        /// Seconds by which the settings make the lyrics later than the song. `time` includes them.
+        public var later = 0.0
         public var reason: Reason?
         /// When this will change without any new event.
         public var changesAt: Double?
@@ -56,6 +60,7 @@ public struct ShelfState: Equatable, Sendable {
     }
 
     public struct Settings: Equatable, Sendable {
+        /// Also after the user has moved the lyrics while the song is paused.
         public var staysAfterPause = 2.0
         public var staysHiddenAfterMicrophone = 5.0
 
@@ -77,6 +82,7 @@ public struct ShelfState: Equatable, Sendable {
     private var isAway = false
     private var microphoneInUse = false
     private var microphoneFreeSince = -Double.infinity
+    private var movedByUserAt = -Double.infinity
 
     public init(settings: Settings = Settings()) {
         self.settings = settings
@@ -101,6 +107,7 @@ public struct ShelfState: Equatable, Sendable {
         case .hiddenByUser(let hidden): isHiddenByUser = hidden
         case .delay(let seconds): delay = seconds
         case .shift(let seconds, let id): if id == trackID { shift = seconds }
+        case .movedByUser: movedByUserAt = time
         }
         // Nothing of the old song may outlive it.
         if trackID != songBefore { (lyrics, shift) = (nil, 0) }
@@ -109,11 +116,11 @@ public struct ShelfState: Equatable, Sendable {
     public func display(at time: Double) -> Display {
         let now = time + Self.tiny
         var changes: [Double] = []
-        var display = Display(trackID: trackID)
+        var display = Display(trackID: trackID, later: delay + shift)
 
         display.reason = reason(at: now, changes: &changes)
         if display.reason == nil, case .found(let schedule) = lyrics, let position = playback.clock.position(at: now) {
-            let later = delay + shift
+            let later = display.later
             display.cue = schedule.cue(at: position - later)
             display.time = playback.clock.time(ofPosition: later).map { .moving(since: $0) } ?? .standing(at: position - later)
             if let next = schedule.nextCue(after: position - later),
@@ -158,7 +165,7 @@ public struct ShelfState: Equatable, Sendable {
         case .found: break
         }
         if let pausedSince = playback.pausedSince {
-            let closes = pausedSince + settings.staysAfterPause
+            let closes = max(pausedSince, movedByUserAt) + settings.staysAfterPause
             guard now < closes else { return .paused }
             changes.append(closes)
         }

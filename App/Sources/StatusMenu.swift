@@ -1,18 +1,24 @@
 import AppKit
-import LyricsLibrary
+import LyricsCore
 import ServiceManagement
 
 /// The icon in the menu bar and its menu.
 final class StatusMenu: NSObject, NSMenuDelegate {
     var openSettings: () -> Void = {}
+    /// What one press of Earlier or Later moves. Tests replace it, or a held Option key would change them.
+    var step: () -> Double = { TimingStep.now }
 
     private let engine: Engine
     private let login: LoginItem
     private var item: NSStatusItem?
+    /// Those of the menu that is open.
+    private var timing: [TimingRow] = []
 
     init(engine: Engine, login: LoginItem = LoginItem()) {
         self.engine = engine
         self.login = login
+        super.init()
+        engine.timingChanged = { [weak self] in self?.timing.forEach { $0.update() } }
     }
 
     /// Puts the icon in the menu bar.
@@ -42,12 +48,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         menu.addItem(.separator())
         addSongItems(to: menu)
-
-        if let output = engine.output {
-            add(to: menu, "\(output.name): \(delayText(engine.delay))")
-            add(to: menu, "Lyrics Earlier on This Output", #selector(earlier))
-            add(to: menu, "Lyrics Later on This Output", #selector(later))
-        }
+        addTiming(to: menu)
         let sizes = NSMenu()
         sizes.autoenablesItems = false
         for size in Preferences.TextSize.allCases {
@@ -70,6 +71,37 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         add(to: menu, "Save Event Log", #selector(saveLog))
         menu.addItem(.separator())
         add(to: menu, "Quit Notch Lyrics", #selector(quit))
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        timing = []
+    }
+
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) {
+        (item?.view as? TimingRow)?.takeKeys()
+        for row in timing { row.needsDisplay = true }
+    }
+
+    /// Moves the lyrics, and stays open for it. One row for the song, one for the headphones or speakers.
+    private func addTiming(to menu: NSMenu) {
+        timing = []
+        if engine.found != nil {
+            timing.append(TimingRow(read: { [engine] in .init(name: "This song", seconds: engine.found?.shift, limit: TimingStep.farthestInSong) },
+                                    move: { [engine] in engine.moveLyricsInSong(by: $0) }, reset: { [engine] in engine.resetShift() }, step: step))
+        }
+        if engine.output != nil {
+            timing.append(TimingRow(read: { [engine] in
+                .init(name: engine.output?.name ?? "No sound output", seconds: engine.output == nil ? nil : engine.delay, limit: TimingStep.farthestOnOutput)
+            }, move: { [engine] in engine.moveLyrics(by: $0) }, reset: { [engine] in engine.resetDelay() }, step: step))
+        }
+        guard !timing.isEmpty else { return }
+        menu.addItem(.sectionHeader(title: "Move the Lyrics (Option: Small Steps)"))
+        for row in timing {
+            let item = add(to: menu, "Timing: \(row.content.name)")
+            item.isEnabled = true
+            item.view = row
+        }
+        menu.addItem(.separator())
     }
 
     /// Asked anew every time, because it can change in System Settings.
@@ -105,11 +137,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             add(to: menu, engine.looksUpOnline ? "Could not reach the lyrics service" : "Other lyrics need online lookup")
             add(to: menu, "Wrong Lyrics", #selector(wrongLyrics))
         }
-        guard let found = engine.found else { return }
-        if found.isUsersChoice { add(to: menu, "Back to the App's Choice", #selector(ownChoice)) }
-        add(to: menu, "This song: \(delayText(found.shift, digits: 1))")
-        add(to: menu, "Lyrics Earlier in This Song", #selector(earlierInSong))
-        add(to: menu, "Lyrics Later in This Song", #selector(laterInSong))
+        if engine.found?.isUsersChoice == true { add(to: menu, "Back to the App's Choice", #selector(ownChoice)) }
     }
 
     /// Without an action, the item only tells something.
@@ -123,13 +151,9 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     }
 
     @objc private func toggleHidden() { engine.toggleHidden() }
-    @objc private func earlier() { engine.moveLyrics(by: -Engine.delayStep) }
-    @objc private func later() { engine.moveLyrics(by: Engine.delayStep) }
     @objc private func wrongLyrics() { engine.showOtherLyrics() }
     @objc private func hideSong() { engine.hideLyricsForSong() }
     @objc private func ownChoice() { engine.useOwnChoice() }
-    @objc private func earlierInSong() { engine.moveLyricsInSong(by: -LyricsService.shiftStep) }
-    @objc private func laterInSong() { engine.moveLyricsInSong(by: LyricsService.shiftStep) }
     @objc private func toggleHighlight() { engine.setHighlightsWords(!engine.highlightsWords) }
     @objc private func toggleLookups() { engine.setLooksUpOnline(!engine.looksUpOnline) }
     @objc private func toggleLog() { engine.setSavesLog(!engine.log.writesByItself) }

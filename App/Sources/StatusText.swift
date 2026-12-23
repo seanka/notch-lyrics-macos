@@ -32,7 +32,7 @@ extension ShelfState.Display {
 }
 
 /// "0.10 s later", for the settings per sound output and per song.
-func delayText(_ seconds: Double, digits: Int = 2) -> String {
+func delayText(_ seconds: Double) -> String {
     if abs(seconds) < 0.001 { return "no shift" }
-    return "\(abs(seconds).formatted(.number.precision(.fractionLength(digits)))) s \(seconds > 0 ? "later" : "earlier")"
+    return "\(abs(seconds).formatted(.number.precision(.fractionLength(2)))) s \(seconds > 0 ? "later" : "earlier")"
 }

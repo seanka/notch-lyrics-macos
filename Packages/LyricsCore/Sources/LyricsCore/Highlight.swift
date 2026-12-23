@@ -35,7 +35,8 @@ public struct Highlight: Equatable, Sendable {
     public let moments: [Moment]
     public let time: LyricsTime
 
-    /// `old` is the highlight of the same phrase until now.
+    /// `old` is the highlight of the same phrase until now. Without it, the light is exactly where it belongs at once,
+    /// even if that takes it away from words that were lit.
     public init(_ words: [SungWord], time: LyricsTime, from now: Double, after old: Highlight? = nil) {
         self.time = time
         let steps = Self.steps(words)

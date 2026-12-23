@@ -8,9 +8,6 @@ import LyricsLibrary
 /// reading.
 @Observable
 final class Engine {
-    /// Steps of the "earlier or later" setting, in seconds.
-    static let delayStep = 0.05
-
     @ObservationIgnored private(set) var state = ShelfState()
     @ObservationIgnored private(set) var display = ShelfState().display(at: 0)
     private(set) var contact = PlaybackState.Contact.closed
@@ -19,6 +16,8 @@ final class Engine {
     private(set) var delay = 0.0
     /// The lyrics of the current song. Nil if there are none.
     @ObservationIgnored private(set) var found: FoundLyrics?
+    /// Called when `delay`, the shift of the song, or what they belong to may have changed.
+    @ObservationIgnored var timingChanged: () -> Void = {}
     /// Why these lyrics, or why none.
     @ObservationIgnored private(set) var explanation: String?
     @ObservationIgnored private(set) var wrongLyrics = WrongLyrics.ready
@@ -51,6 +50,7 @@ final class Engine {
 
     @ObservationIgnored private var songOnScreen: String?
     @ObservationIgnored private var lookup: Task<Void, Never>?
+    @ObservationIgnored private var savingShift: Task<Void, Never>?
     @ObservationIgnored private var nextChange: Task<Void, Never>?
     /// What `nextChange` waits for.
     @ObservationIgnored private var changePlannedAt: Double?
@@ -196,20 +196,18 @@ final class Engine {
 
     /// Moves lyrics later on the current sound output, or earlier with a negative number.
     func moveLyrics(by seconds: Double) {
-        guard let output else { return }
-        // Counted in whole steps, so that ten steps there and back end at exactly zero.
-        let steps = ((delay + seconds) / Self.delayStep).rounded()
-        setDelay(min(max(steps * Self.delayStep, -1), 1), for: output)
+        setDelay(TimingStep.move(delay, by: seconds, upTo: TimingStep.farthestOnOutput))
     }
 
-    func resetDelay() {
-        if let output { setDelay(0, for: output) }
-    }
+    func resetDelay() { setDelay(0) }
 
-    private func setDelay(_ seconds: Double, for output: SoundOutput) {
+    private func setDelay(_ seconds: Double) {
+        guard let output, seconds != delay else { return }
         Preferences.setDelay(seconds, for: output.id)
         log.add("sound setting", ["output": output.name, "delay": EventLog.rounded(seconds), "reportedMS": output.reportedDelayMS])
+        state.handle(.movedByUser, at: Self.now)
         send(.delay(seconds))
+        timingChanged()
     }
 
     // MARK: Corrections for the current song
@@ -256,13 +254,25 @@ final class Engine {
 
     /// Moves lyrics later in this song, or earlier with a negative number.
     func moveLyricsInSong(by seconds: Double) {
-        guard let song = songOnScreen else { return }
-        Task {
-            guard let shift = await service.shift(song, by: seconds) else { return }
-            log.add("song setting", ["shift": EventLog.rounded(shift)])
-            if songOnScreen == song { found?.shift = shift }
-            send(.shift(shift, trackID: song))
+        guard let found else { return }
+        setShift(TimingStep.move(found.shift, by: seconds, upTo: TimingStep.farthestInSong))
+    }
+
+    func resetShift() { setShift(0) }
+
+    /// Shown at once, and saved afterwards.
+    private func setShift(_ seconds: Double) {
+        guard let song = songOnScreen, let version = found?.version, seconds != found?.shift else { return }
+        found?.shift = seconds
+        log.add("song setting", ["shift": EventLog.rounded(seconds)])
+        // One after the other, or an older value could be saved last.
+        savingShift = Task { [savingShift] in
+            await savingShift?.value
+            await service.setShift(seconds, for: version, of: song)
         }
+        state.handle(.movedByUser, at: Self.now)
+        send(.shift(seconds, trackID: song))
+        timingChanged()
     }
 
     // MARK: Saved lyrics
@@ -332,6 +342,7 @@ final class Engine {
             log.add("song", details)
         }
         startLookup()
+        timingChanged()
     }
 
     private func startLookup() {
@@ -367,6 +378,7 @@ final class Engine {
         guard songOnScreen == song else { return }
         explanation = answer.explanation
         found = nil
+        defer { timingChanged() }
         switch answer.content {
         case .found(let lyrics):
             found = lyrics
@@ -413,6 +425,7 @@ final class Engine {
     private func outputChanged(_ new: SoundOutput?) {
         let isSameDevice = new?.id == output?.id
         output = new
+        defer { timingChanged() }
         guard !isSameDevice else { return }
         let delay = new.map { Preferences.delay(for: $0.id) } ?? 0
         log.add("sound output", ["name": new?.name ?? "none", "delay": EventLog.rounded(delay), "reportedMS": new?.reportedDelayMS ?? 0])
@@ -466,7 +479,7 @@ final class Engine {
         if delay != state.delay { delay = state.delay }
         var picture = IslandView.Picture(trackID: new.trackID, cue: new.cue, width: view.picture.width)
         if case .found(let schedule) = state.lyrics { picture.width = view.island.shelfWidth(forLine: schedule.widestLine) }
-        if highlightsWords, new.cue?.current?.words.isEmpty == false { picture.time = new.time }
+        if highlightsWords, new.cue?.current?.words.isEmpty == false { (picture.time, picture.later) = (new.time, new.later) }
         view.show(picture, at: moment)
         watchPointer(while: new.isOpen && drawsAtNotch && hasNotch)
         plan(new.changesAt)

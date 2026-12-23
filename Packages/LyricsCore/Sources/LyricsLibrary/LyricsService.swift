@@ -41,10 +41,6 @@ public actor LyricsService {
         public init() {}
     }
 
-    /// Steps of the "earlier or later" setting for one song, in seconds.
-    public static let shiftStep = 0.1
-    private static let largestShift = 30.0
-
     private let store: LyricsStore
     private let web: LRCLIB
     private let pace: Pace
@@ -373,15 +369,9 @@ public actor LyricsService {
         return LyricsAnswer(content: .hiddenByUser)
     }
 
-    /// Moves the version that is shown, and returns the new shift. Another version of the song keeps its own.
-    @discardableResult
-    public func shift(_ trackID: String, by seconds: Double) -> Double? {
-        guard let song = song(trackID), let version = shown(in: song)?.version else { return nil }
-        // Counted in whole steps, so that ten steps there and back end at exactly zero.
-        let steps = (((corrections.songs[trackID]?.shifts[version.fingerprint] ?? 0) + seconds) / Self.shiftStep).rounded()
-        let shift = min(max(steps / (1 / Self.shiftStep), -Self.largestShift), Self.largestShift)
-        change(trackID) { $0.shifts[version.fingerprint] = shift == 0 ? nil : shift }
-        return shift
+    /// Remembers how far the user moved one version of a song. Another version of it keeps its own.
+    public func setShift(_ seconds: Double, for version: LyricsVersion, of trackID: String) {
+        change(trackID) { $0.shifts[version.fingerprint] = seconds == 0 ? nil : seconds }
     }
 
     private func change(_ trackID: String, _ change: (inout Corrections.Song) -> Void) {

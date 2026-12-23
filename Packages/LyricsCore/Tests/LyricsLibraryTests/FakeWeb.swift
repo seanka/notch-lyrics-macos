@@ -170,3 +170,14 @@ enum Song {
                      syncedLyrics: lines.map { lrc(from: $0, texts) }, lyricsfile: words.map { document(from: $0, texts) })
     }
 }
+
+extension LyricsService {
+    /// One press of a button, as the app does it: worked out from what is shown, then saved.
+    @discardableResult
+    func shift(_ trackID: String, by seconds: Double) -> Double? {
+        guard let found = known(trackID)?.answer.found else { return nil }
+        let shift = TimingStep.move(found.shift, by: seconds, upTo: TimingStep.farthestInSong)
+        setShift(shift, for: found.version, of: trackID)
+        return shift
+    }
+}

@@ -11,6 +11,8 @@ final class IslandView: NSView {
         var cue: LineSchedule.Cue?
         /// Where the song is in the lyrics. Nil unless words are to light up as they are sung.
         var time: LyricsTime?
+        /// How far the settings have moved the lyrics. `time` includes it. Only told together with `time`.
+        var later = 0.0
         var width: CGFloat
         var isOpen: Bool { cue?.isOpen ?? false }
     }
@@ -105,7 +107,7 @@ final class IslandView: NSView {
                 let isNextLine = old.isOpen && new.isOpen && new.trackID == old.trackID && cue.index == (old.cue?.index ?? -1) + 1
                 showRows(cue, slides: isNextLine, at: start)
             }
-            lightWords(new, at: start)
+            lightWords(new, exactly: new.later != old.later, at: start)
             if new.isOpen != old.isOpen || (new.isOpen && new.width != old.width) {
                 moveShelf(isOpen: new.isOpen, width: new.width, at: start)
             }
@@ -184,7 +186,10 @@ final class IslandView: NSView {
     }
 
     /// Lights the words of the current line from `start` on, or changes a light that is on its way.
-    private func lightWords(_ new: Picture, at start: Double) {
+    ///
+    /// A small correction by a reading changes it gently. If the user moves the lyrics, it has to be seen, so then the
+    /// light is `exactly` right at once.
+    private func lightWords(_ new: Picture, exactly: Bool, at start: Double) {
         guard let cue = new.cue, let phrase = cue.current, let row = rows[cue.index] else { return }
         guard let time = new.time, !phrase.words.isEmpty else {
             row.layer.mask = nil
@@ -192,7 +197,7 @@ final class IslandView: NSView {
             return
         }
         if let light = row.light {
-            if light.highlight?.time != time { light.follow(time, from: start) }
+            if light.highlight?.time != time { light.follow(time, from: start, exactly: exactly) }
             return
         }
         let light = WordLight(phrase, textSize: island.textSize * phrase.scale, size: row.layer.bounds.size,

@@ -28,9 +28,10 @@ struct HighlightPlaybackTests {
         var right: Double
     }
 
-    /// Draws what the shelf says, as the app does: a new highlight only when the line or the clock changes.
+    /// Draws what the shelf says, as the app does: a new highlight only when the line or the clock changes. It takes over
+    /// from the old one, unless the user has moved the lyrics.
     private func lights(_ session: Session, later: Double = 0) -> [Light] {
-        var light: (index: Int, time: LyricsTime, highlight: Highlight)?
+        var light: (index: Int, time: LyricsTime, later: Double, highlight: Highlight)?
         return session.samples.compactMap { sample in
             guard let cue = sample.display.cue, let phrase = cue.current, let time = sample.display.time else {
                 light = nil
@@ -38,7 +39,8 @@ struct HighlightPlaybackTests {
             }
             if light?.index != cue.index { light = nil }
             if light?.time != time {
-                light = (cue.index, time, Highlight(phrase.words, time: time, from: sample.time, after: light?.highlight))
+                let old = light?.later == sample.display.later ? light?.highlight : nil
+                light = (cue.index, time, sample.display.later, Highlight(phrase.words, time: time, from: sample.time, after: old))
             }
             let truth = Highlight(phrase.words, time: .standing(at: sample.truth.position - later), from: sample.time)
             return Light(time: sample.time, shown: light!.highlight.lit(at: sample.time), right: truth.lit(at: sample.time))
@@ -114,6 +116,51 @@ struct HighlightPlaybackTests {
             #expect(worst(lights(session), 1...4.85) < 0.05)
             #expect(worst(lights(session, later: delay), 5.4...12) < 0.05)
         }
+    }
+
+    // MARK: Earlier and Later
+
+    /// At 4.9 s the song is at 5.8 s, in the middle of the line from 5 to 8 s. Its second word was lit at 5.6 s.
+    @Test(arguments: [TimingStep.normal, -TimingStep.normal, TimingStep.fine, -TimingStep.fine])
+    func aPressMovesTheLightAtOnceAndExactly(by step: Double) {
+        for event in [ShelfState.Event.delay(step), .shift(step, trackID: a)] {
+            var session = playing(from: 1)
+            session.actions = [(4.9, .movedByUser), (4.9, event)]
+            session.run(until: 12)
+            let lights = lights(session, later: step)
+            // Not even one frame of joining.
+            #expect(worst(lights, 4.91...5.2) < 0.01)
+            #expect(worst(lights, 4.91...12) < 0.05)
+        }
+    }
+
+    @Test func laterTakesTheLightAwayFromWordsThatAreNotDueYet() {
+        var session = playing(from: 1)
+        session.actions = [(4.9, .movedByUser), (4.9, .shift(TimingStep.normal, trackID: a))]
+        session.run(until: 6)
+        let lights = lights(session)
+        #expect(lights.last { $0.time < 4.89 }!.shown == 2)
+        #expect(lights.first { $0.time > 4.9 }!.shown == 1)
+    }
+
+    /// The same step from a reading. A lit word stays lit, as before.
+    @Test func aReadingStillMovesTheLightGently() {
+        var session = playing(from: 1)
+        session.player.seek(to: 1 + 4.7 - 0.2, at: 4.8)
+        session.run(until: 12)
+        let line = lights(session).filter { (4.7...6.9).contains($0.time) }
+        #expect(zip(line, line.dropFirst()).allSatisfy { $0.shown <= $1.shown + 1e-9 })
+        #expect(worst(lights(session), 6...12) < 0.05)
+    }
+
+    @Test func aPressMovesTheLightWhilePaused() {
+        var session = playing(from: 1)
+        session.player.pause(at: 4.9)
+        session.actions = [(5.5, .movedByUser), (5.5, .shift(TimingStep.normal, trackID: a)), (6.2, .movedByUser), (6.2, .shift(-TimingStep.normal, trackID: a))]
+        session.run(until: 6.8)
+        #expect(worst(lights(session), 5.2...5.49) < 0.01)
+        #expect(worst(lights(session, later: TimingStep.normal), 5.51...6.19) < 0.01)
+        #expect(worst(lights(session, later: -TimingStep.normal), 6.21...6.79) < 0.01)
     }
 
     @Test func aSongChangeInTheMiddleOfALineLeavesNoLightBehind() {

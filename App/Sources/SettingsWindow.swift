@@ -137,13 +137,17 @@ struct SettingsView: View {
         LabeledContent(engine.output?.name ?? "No sound output") {
             HStack {
                 Text(delayText(engine.delay)).monospacedDigit()
-                Button("Earlier") { engine.moveLyrics(by: -Engine.delayStep) }
-                Button("Later") { engine.moveLyrics(by: Engine.delayStep) }
+                Button("Earlier") { engine.moveLyrics(by: -TimingStep.now) }
+                    .disabled(engine.delay <= -TimingStep.farthestOnOutput)
+                    .buttonRepeatBehavior(.enabled)
+                Button("Later") { engine.moveLyrics(by: TimingStep.now) }
+                    .disabled(engine.delay >= TimingStep.farthestOnOutput)
+                    .buttonRepeatBehavior(.enabled)
                 Button("Reset") { engine.resetDelay() }.disabled(engine.delay == 0)
             }
         }
         .disabled(engine.output == nil)
-        Text("Lines should appear just before they are sung. If they come too early on your headphones, press Later. Every output keeps its own setting.")
+        Text("Lines should appear just before they are sung. If they come too early on your headphones, press Later. Hold Option for small steps. Every output keeps its own setting.")
             .font(.callout).foregroundStyle(.secondary)
     }
 }

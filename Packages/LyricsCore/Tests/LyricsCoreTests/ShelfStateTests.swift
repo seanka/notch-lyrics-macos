@@ -62,6 +62,55 @@ struct ShelfStateTests {
         #expect(shelf.display(at: 4).time == nil)
     }
 
+    // MARK: Earlier and Later
+
+    /// Line 3 starts at 11 s, so it appears 0.85 s after the start here.
+    @Test func laterBringsThePreviousLineBackAndEarlierTheNextOne() {
+        var shelf = playing()
+        #expect(shelf.display(at: 1).cue?.index == 3)
+        shelf.handle(.shift(TimingStep.normal, trackID: song), at: 1)
+        #expect(shelf.display(at: 1).cue?.index == 2)
+        // It is due again exactly as much later.
+        #expect(abs(shelf.display(at: 1).changesAt! - 1.1) < 1e-9)
+        shelf.handle(.delay(-2 * TimingStep.normal), at: 1)
+        #expect(shelf.display(at: 1).cue?.index == 3)
+        #expect(shelf.display(at: 1).later == -TimingStep.normal)
+    }
+
+    @Test func movingTheLyricsWhilePausedShowsThem() {
+        var shelf = playing()
+        func readPaused(at time: Double) {
+            shelf.handle(.reading(PlaybackReading(trackID: song, state: .paused, position: 11, askedAt: time, answeredAt: time)), at: time)
+        }
+        readPaused(at: 1)
+        #expect(shelf.display(at: 2.9).isOpen)
+        #expect(shelf.display(at: 3.1).reason == .paused)
+        // Headphones that connect change the delay too, but nobody has asked to see anything.
+        readPaused(at: 10)
+        shelf.handle(.delay(0.1), at: 10)
+        #expect(shelf.display(at: 10).reason == .paused)
+
+        readPaused(at: 20)
+        shelf.handle(.movedByUser, at: 20)
+        shelf.handle(.delay(TimingStep.normal), at: 20)
+        #expect(shelf.display(at: 20).isOpen && shelf.display(at: 20).cue?.index == 2)
+        #expect(abs(shelf.display(at: 20).changesAt! - 22) < 1e-9)
+        // Every press keeps them there.
+        shelf.handle(.movedByUser, at: 21.5)
+        readPaused(at: 22)
+        #expect(shelf.display(at: 23.4).isOpen)
+        #expect(shelf.display(at: 23.6).reason == .paused)
+    }
+
+    @Test func movingTheLyricsNeverShowsThemAgainstAnotherReason() {
+        var shelf = playing()
+        shelf.handle(.microphone(inUse: true), at: 1)
+        shelf.handle(.movedByUser, at: 1)
+        #expect(shelf.display(at: 1).reason == .microphone)
+        shelf.handle(.hiddenByUser(true), at: 1)
+        #expect(shelf.display(at: 1).reason == .hiddenByUser)
+    }
+
     @Test func microphoneHidesAtOnceAndForAWhileAfter() {
         var shelf = playing()
         shelf.handle(.microphone(inUse: true), at: 1)
