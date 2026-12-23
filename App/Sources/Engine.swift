@@ -27,12 +27,15 @@ final class Engine {
     @ObservationIgnored private(set) var wrongLyrics = WrongLyrics.ready
     private(set) var looksUpOnline = Preferences.looksUpOnline
     private(set) var textSize = Preferences.textSize
-    @ObservationIgnored private(set) var highlightsWords = Preferences.highlightsWords
-    @ObservationIgnored private(set) var showsTitle = Preferences.showsTitle
-    private(set) var drawsAtNotch = false
+    private(set) var highlightsWords = Preferences.highlightsWords
+    private(set) var showsTitle = Preferences.showsTitle
+    /// While this is off, nothing is looked up.
+    private(set) var drawsAtNotch: Bool
     private(set) var hasNotch = false
     private(set) var shortcut = Preferences.shortcut
     private(set) var shortcutIsTaken = false
+    /// What is wrong with the file that holds the user's corrections, if anything.
+    @ObservationIgnored private(set) var correctionsProblem: StorageNews?
 
     /// What "Wrong Lyrics" can do for the current song.
     enum WrongLyrics {
@@ -49,10 +52,13 @@ final class Engine {
     @ObservationIgnored private let sound = SoundWatcher()
     @ObservationIgnored private let findNotch: (Double) -> IslandLayout?
     @ObservationIgnored private let readOptions: () -> DisplayOptions
+    @ObservationIgnored private let makePanel: (IslandView) -> IslandPanel?
+    @ObservationIgnored private let findPointer: () -> CGPoint
     @ObservationIgnored private let service: LyricsService
     @ObservationIgnored private let shortcuts = ShortcutListener()
     @ObservationIgnored private var panel: IslandPanel?
 
+    @ObservationIgnored private let storage: AsyncStream<StorageNews>
     @ObservationIgnored private var songOnScreen: String?
     @ObservationIgnored private var lookup: Task<Void, Never>?
     @ObservationIgnored private var savingShift: Task<Void, Never>?
@@ -75,15 +81,23 @@ final class Engine {
     /// A song counts as skipped if this much of it was left, in seconds. Spotify can blend songs for up to 12.
     private static let skippedFrom = 15.0
 
-    /// Tests replace whatever would reach the network, Spotify, the user's files or the rest of the Mac.
-    init(log: EventLog = EventLog(), store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(),
+    /// Seconds between two readings of Spotify while nothing is drawn. Only the settings need them then.
+    private static let slowPause = 4.0
+
+    /// Tests replace whatever would reach the network, Spotify, the user's files, the screen or the rest of the Mac.
+    init(log: EventLog = EventLog(), store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(version: AppVersion.number),
+         drawsAtNotch: Bool = Preferences.drawsAtNotch, makePanel: @escaping (IslandView) -> IslandPanel? = { IslandPanel(view: $0) },
+         findPointer: @escaping () -> CGPoint = { NSEvent.mouseLocation },
          spotify: (EventLog) -> SpotifyWatcher = { SpotifyWatcher(log: $0) }, system: SystemWatcher = SystemWatcher(),
          findNotch: @escaping (Double) -> IslandLayout? = { IslandLayout.current(textSize: $0) },
          readOptions: @escaping () -> DisplayOptions = { .current }) {
         self.log = log
-        service = LyricsService(store: store, web: web, onProblem: { problem in
-            Task { @MainActor in log.add("saving failed", ["problem": problem]) }
-        })
+        let (storage, storageNews) = AsyncStream.makeStream(of: StorageNews.self)
+        service = LyricsService(store: store, web: web, onStorage: { storageNews.yield($0) })
+        self.storage = storage
+        self.drawsAtNotch = drawsAtNotch
+        self.makePanel = makePanel
+        self.findPointer = findPointer
         self.spotify = spotify(log)
         self.system = system
         self.findNotch = findNotch
@@ -103,7 +117,7 @@ final class Engine {
         // At once, or a crash right after the start would leave no trace.
         log.write()
         spotify.report = { [unowned self] in send($0) }
-        spotify.pause = { [unowned self] in state.playback.nextReading }
+        spotify.pause = { [unowned self] in drawsAtNotch ? state.playback.nextReading : max(state.playback.nextReading, Self.slowPause) }
         spotify.tick = { [unowned self] in checkSound() }
         system.awayChanged = { [unowned self] away in
             log.add(away ? "away" : "back")
@@ -127,10 +141,24 @@ final class Engine {
         system.start()
         Task {
             // Settled before the first song, or a request could slip through.
-            await service.allowLookups(looksUpOnline)
+            await service.allowLookups(drawsAtNotch && looksUpOnline)
             spotify.start()
         }
-        if Preferences.drawsAtNotch { setDrawsAtNotch(true) }
+        Task { [weak self, storage] in
+            for await news in storage { self?.note(news) }
+        }
+        guard drawsAtNotch else { return }
+        placePanel()
+        refresh()
+    }
+
+    private func note(_ news: StorageNews) {
+        log.add(news == .correctionsSaved ? "saving works again" : "saving failed", ["problem": news.rawValue])
+        switch news {
+        case .correctionsNotRead, .correctionsNotSaved: correctionsProblem = news
+        case .correctionsSaved: correctionsProblem = nil
+        case .lyricsNotSaved: break
+        }
     }
 
     /// The last thing the app does. A log without this entry comes from an app that ended in another way.
@@ -152,6 +180,8 @@ final class Engine {
         drawsAtNotch = draws
         placePanel()
         refresh()
+        settleLookups()
+        if draws { spotify.readNow() }
     }
 
     private func placePanel() {
@@ -159,7 +189,7 @@ final class Engine {
             panel?.orderOut(nil)
             return
         }
-        let panel = panel ?? IslandPanel(view: view)
+        guard let panel = panel ?? makePanel(view) else { return }
         self.panel = panel
         if panel.frame != view.island.windowFrame { panel.setFrame(view.island.windowFrame, display: false) }
         panel.orderFrontRegardless()
@@ -298,8 +328,12 @@ final class Engine {
         Preferences.looksUpOnline = looksUp
         looksUpOnline = looksUp
         log.add("online lookup", ["on": looksUp])
+        settleLookups()
+    }
+
+    private func settleLookups() {
         Task {
-            await service.allowLookups(looksUp)
+            await service.allowLookups(drawsAtNotch && looksUpOnline)
             // A song that has no answer yet gets one now.
             switch state.lyrics {
             case nil, .lookupFailed, .lookupsOff: startLookup()
@@ -332,15 +366,15 @@ final class Engine {
     // MARK: Events
 
     private func send(_ event: ShelfState.Event) {
-        let wasSeeking = state.playback.clock.position(at: Self.now)
+        let positionBefore = state.playback.clock.position(at: Self.now)
         let song = state.trackID
         state.handle(event, at: Self.now)
-        if case .reading = event, let before = wasSeeking, let after = state.playback.clock.position(at: Self.now),
+        if case .reading = event, let before = positionBefore, let after = state.playback.clock.position(at: Self.now),
            abs(after - before) >= 0.25, state.trackID == songOnScreen {
             log.add("jump", ["by": EventLog.rounded(after - before)])
         }
         if state.trackID != songOnScreen {
-            let left = song.flatMap { spotify.length(of: $0) }.flatMap { length in wasSeeking.map { length - $0 } }
+            let left = song.flatMap { spotify.length(of: $0) }.flatMap { length in positionBefore.map { length - $0 } }
             songChanged(left: left)
         }
         refresh()
@@ -547,7 +581,7 @@ final class Engine {
     }
 
     private func lookAtPointer() {
-        let place = NSEvent.mouseLocation
+        let place = findPointer()
         let area = view.island.shelfFrame(view.size).insetBy(dx: -8, dy: -8)
         fade.update(x: place.x, y: place.y, isNear: area.contains(place), at: Self.now)
         view.setFaded(fade.isFaded)

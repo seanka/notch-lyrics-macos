@@ -81,21 +81,25 @@ final class Stage {
 
     private let asked: Locked<DisplayOptions>
     private let notch: Locked<IslandLayout?>
+    /// How many times LRCLIB was asked.
+    let requests = Locked(0)
     let folder = URL.temporaryDirectory.appending(path: "NotchLyricsTests/\(UUID().uuidString)")
 
     /// `withWords` is for lyrics with a time for every word.
-    init(withWords: Bool = false, isLocked: @escaping @MainActor () -> Bool = { false }) {
+    init(withWords: Bool = false, drawsAtNotch: Bool = true, isLocked: @escaping @MainActor () -> Bool = { false }) {
         let notch = Locked<IslandLayout?>(Self.layout), asked = Locked(DisplayOptions()), spotify = spotify
         self.notch = notch
         self.asked = asked
+        let requests = requests
         let web = LRCLIB(pause: .milliseconds(1)) { request in
+            requests.with { $0 += 1 }
             let isSearch = request.url!.path().hasSuffix("search"), title = Self.title(in: request)
             let status = title == Self.songWithoutLyrics && !isSearch ? 404 : 200
             return (isSearch ? Data("[]".utf8) : withWords ? Self.recordWithWords : Self.record(for: title),
                     HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
         }
         engine = Engine(log: EventLog(folder: folder.appending(path: "logs"), writesByItself: true, writesAfter: 0.3),
-                        store: LyricsStore(folder: folder), web: web,
+                        store: LyricsStore(folder: folder), web: web, drawsAtNotch: drawsAtNotch, makePanel: { _ in nil }, findPointer: { .zero },
                         spotify: { SpotifyWatcher(log: $0, reader: spotify, find: { 1 }) },
                         system: SystemWatcher(centers: centers, isLocked: isLocked),
                         findNotch: { size in

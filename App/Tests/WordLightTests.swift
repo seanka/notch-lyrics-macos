@@ -273,19 +273,11 @@ struct WordLightTests {
     private func middle() async -> Bool { await stage.until(3) { (0.6...0.8).contains(stage.spotify.position.truncatingRemainder(dividingBy: 2)) } }
 
     @Test func offUntilTheUserTurnsItOn() async {
-        let menu = StatusMenu(engine: stage.engine)
-        func item() -> NSMenuItem? {
-            let list = NSMenu()
-            menu.menuNeedsUpdate(list)
-            return list.items.first { $0.title == "Highlight Words" }
-        }
         #expect(!stage.engine.highlightsWords)
         #expect(await stage.open())
         #expect(await stage.always(for: 0.5) { LightMeter(stage.engine.view) == nil && stage.engine.view.picture.time == nil })
-        #expect(item()?.state == .off)
-        let choice = item()
-        _ = choice?.target?.perform(choice!.action!, with: choice)
-        #expect(item()?.state == .on && Preferences.highlightsWords)
+        stage.engine.setHighlightsWords(true)
+        #expect(Preferences.highlightsWords)
         #expect(await stage.until(3) { isRight() })
         stage.engine.setHighlightsWords(false)
         #expect(LightMeter(stage.engine.view) == nil && !Preferences.highlightsWords)

@@ -254,20 +254,13 @@ struct TitleRowTests {
     }
 
     @Test func offUntilTheUserTurnsItOn() async {
-        let menu = StatusMenu(engine: stage.engine)
-        func item() -> NSMenuItem? {
-            let list = NSMenu()
-            menu.menuNeedsUpdate(list)
-            return list.items.first { $0.title == "Show Song Title" }
-        }
-        #expect(item()?.state == .off)
+        #expect(!stage.engine.showsTitle)
         #expect(await stage.open())
         #expect(view.titleRow == nil && view.picture.title == nil && view.size.drop == 48)
 
         let phrases = stage.engine.state.lyrics, width = view.picture.width
-        let choice = item()
-        _ = choice?.target?.perform(choice!.action!, with: choice)
-        #expect(item()?.state == .on && Preferences.showsTitle)
+        stage.engine.setShowsTitle(true)
+        #expect(Preferences.showsTitle)
         #expect(shownTitle == "Quiet Lamp" && view.titleRow?.title.artist == "Lamp" && view.size.drop == 59)
         // The same phrases in the same width.
         #expect(stage.engine.state.lyrics == phrases && view.picture.width == width)

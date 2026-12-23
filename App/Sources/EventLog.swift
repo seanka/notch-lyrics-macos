@@ -1,10 +1,11 @@
 import Foundation
 import LyricsCore
 
-/// Notes what the app does. It keeps recent events in memory and adds them to a file about once a minute, so that a
-/// crash or a restart of the Mac loses little.
+/// Notes what the app does. It adds events to a file about once a minute, so that a crash or a restart of the Mac loses
+/// little.
 ///
 /// Never give it lyric text, song titles or artists, or the names of apps other than those using the microphone.
+@Observable
 final class EventLog {
     private struct Entry {
         var date: Date
@@ -14,20 +15,20 @@ final class EventLog {
     }
 
     static let defaultFolder = URL.applicationSupportDirectory.appending(path: "NotchLyrics/logs")
-    private static let mostEntries = 50_000
+    /// How much waits for a disk that is full.
+    private static let mostUnwritten = 5000
 
     /// Seconds between an event and the moment it is in the file, at most.
     private let writesAfter: Double
     private let folder: URL
     private let run = String(UUID().uuidString.prefix(8))
-    private var entries: [Entry] = []
 
     /// Whether events are added to a file by themselves.
     private(set) var writesByItself: Bool
     /// Why the latest attempt to write failed. Tried again a minute later.
     private(set) var problem: String?
-    private var unwritten: [Entry] = []
-    private var nextWrite: Task<Void, Never>?
+    @ObservationIgnored private var unwritten: [Entry] = []
+    @ObservationIgnored private var nextWrite: Task<Void, Never>?
     /// Not the main thread, because a line may be due while the disk is busy.
     private let queue = DispatchQueue(label: "event-log", qos: .utility)
 
@@ -39,17 +40,14 @@ final class EventLog {
     }
 
     func add(_ event: String, _ details: [String: Any] = [:]) {
-        let entry = Entry(date: .now, seconds: ProcessInfo.processInfo.systemUptime, event: event, details: details)
-        entries.append(entry)
-        if entries.count > Self.mostEntries { entries.removeFirst(Self.mostEntries / 10) }
         guard writesByItself else { return }
-        unwritten.append(entry)
+        unwritten.append(Entry(date: .now, seconds: ProcessInfo.processInfo.systemUptime, event: event, details: details))
         planWrite()
     }
 
     /// What belongs to every start, so that a log can tell which app wrote it and whether the Mac restarted.
     static var identity: [String: Any] {
-        ["version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown", "boot": boot]
+        ["version": AppVersion.number, "boot": boot]
     }
 
     /// Turning it off leaves the files that are there. They are deleted when they are old.
@@ -99,26 +97,12 @@ final class EventLog {
 
     private func wrote(_ new: [Entry], _ problem: String?) {
         let isNews = problem != nil && self.problem == nil
-        self.problem = problem
+        if self.problem != problem { self.problem = problem }
         guard let problem else { return }
         unwritten = new + unwritten
         // A disk that stays full must not fill the memory instead.
-        if unwritten.count > Self.mostEntries / 10 { unwritten.removeFirst(unwritten.count - Self.mostEntries / 10) }
+        if unwritten.count > Self.mostUnwritten { unwritten.removeFirst(unwritten.count - Self.mostUnwritten) }
         if isNews { add("log not written", ["problem": problem]) } else { planWrite() }
-    }
-
-    // MARK: Saving a copy
-
-    /// Writes everything since the app was opened, one line of JSON per event, and returns the new file.
-    func save() throws -> URL {
-        // Tells how long the last state lasted.
-        add("saved")
-        write()
-        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let name = Date.now.formatted(.verbatim("\(year: .defaultDigits)-\(month: .twoDigits)-\(day: .twoDigits)-\(hour: .twoDigits(clock: .twentyFourHour, hourCycle: .zeroBased))\(minute: .twoDigits)\(second: .twoDigits)", timeZone: .current, calendar: .init(identifier: .gregorian)))
-        let file = folder.appending(path: "events-\(name).jsonl")
-        try data(of: entries).write(to: file, options: .atomic)
-        return file
     }
 
     private func data(of entries: [Entry]) throws -> Data {

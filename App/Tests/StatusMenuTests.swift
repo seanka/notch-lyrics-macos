@@ -1,74 +1,64 @@
 import AppKit
-import ServiceManagement
+import LyricsLibrary
 import Testing
 
 struct StatusMenuTests {
-    /// Stands in for macOS, so that no test ever adds a real login item.
-    private final class FakeLogin {
-        var status = SMAppService.Status.notFound
-        var asked: [String] = []
-
-        func item(at place: String = "/Applications/Notch Lyrics.app") -> LoginItem {
-            LoginItem(place: URL(filePath: place), status: { self.status },
-                      register: { self.asked.append("on"); self.status = .enabled },
-                      unregister: { self.asked.append("off"); self.status = .notRegistered })
-        }
-    }
-
-    private let stage = Stage()
-    private let login = FakeLogin()
-
-    private func item(_ start: String, in menu: StatusMenu) -> NSMenuItem? {
+    private func titles(_ stage: Stage) -> [String] {
         let list = NSMenu()
         list.autoenablesItems = false
-        menu.menuNeedsUpdate(list)
-        return list.items.first { $0.title.hasPrefix(start) }
+        StatusMenu(engine: stage.engine).menuNeedsUpdate(list)
+        return list.items.filter { !$0.isSeparatorItem }.map(\.title)
     }
 
-    private func click(_ item: NSMenuItem?) {
-        guard let item, let action = item.action else { return }
-        _ = item.target?.perform(action, with: item)
+    @Test func theMenuHoldsOnlyWhatOneNeedsWhileASongPlays() async {
+        let stage = Stage()
+        #expect(await stage.open())
+        // A Mac without any sound output has no row for it.
+        let shown = titles(stage).filter { !$0.hasPrefix("Timing: ") || $0 == "Timing: This song" }
+        #expect(shown == ["Showing lyrics", "Hide Lyrics", "Wrong Lyrics", "Move the Lyrics (Option: Small Steps)", "Timing: This song",
+                          "Settings…", "Quit Notch Lyrics"])
     }
 
-    @Test func openAtLoginIsOffUntilTheUserTurnsItOn() {
-        let menu = StatusMenu(engine: stage.engine, login: login.item())
-        #expect(item("Open at Login", in: menu)?.state == .off)
-        #expect(login.asked.isEmpty)
-        click(item("Open at Login", in: menu))
-        #expect(item("Open at Login", in: menu)?.state == .on)
-        click(item("Open at Login", in: menu))
-        #expect(item("Open at Login", in: menu)?.state == .off)
-        #expect(login.asked == ["on", "off"])
+    @Test func whileItIsOffTheMenuSaysHowToTurnItOn() async {
+        let stage = Stage(drawsAtNotch: false)
+        #expect(titles(stage) == ["Off. Turn on in Settings.", "Settings…", "Quit Notch Lyrics"])
     }
 
-    @Test func aChangeInSystemSettingsShowsTheNextTimeTheMenuOpens() {
-        let menu = StatusMenu(engine: stage.engine, login: login.item())
-        login.status = .enabled
-        #expect(item("Open at Login", in: menu)?.state == .on)
-        login.status = .requiresApproval
-        let waiting = item("Open at Login", in: menu)
-        #expect(waiting?.state == .mixed && waiting?.title.contains("System Settings") == true)
-        #expect(login.asked.isEmpty)
+    @Test func correctionsThatCannotBeSavedAreMentioned() async throws {
+        let stage = Stage()
+        #expect(await stage.open())
+        let folder = stage.folder.path(percentEncoded: false), notice = "Your corrections cannot be saved right now"
+        #expect(!titles(stage).contains(notice))
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder) }
+        stage.engine.moveLyricsInSong(by: 0.25)
+        #expect(await stage.until(2) { titles(stage).contains(notice) })
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder)
+        stage.engine.moveLyricsInSong(by: 0.25)
+        #expect(await stage.until(2) { !titles(stage).contains(notice) })
+    }
+}
+
+struct ShortcutTests {
+    private func shortcut(_ characters: String, _ flags: NSEvent.ModifierFlags) -> Shortcut? {
+        Shortcut(event: NSEvent.keyEvent(with: .keyDown, location: .zero, modifierFlags: flags, timestamp: 0, windowNumber: 0, context: nil,
+                                         characters: characters, charactersIgnoringModifiers: characters, isARepeat: false, keyCode: 8)!)
     }
 
-    @Test(arguments: ["/Users/a/notch-lyrics/build.noindex/Release/NotchLyrics.app", "/Applications/Old/Notch Lyrics.app", "/tmp/Notch Lyrics.app"])
-    func aCopyInAnotherPlaceCannotBecomeTheLoginItem(place: String) throws {
-        let item = login.item(at: place)
-        #expect(item.state == .notInstalled)
-        try item.turn(true)
-        #expect(login.asked.isEmpty)
-        let shown = self.item("Open at Login", in: StatusMenu(engine: stage.engine, login: item))
-        #expect(shown?.isEnabled == false)
+    @Test(arguments: [("l", "⌃L"), (" ", "⌃Space"), ("\u{F704}", "⌃F1"), ("\u{F708}", "⌃F5"), ("\u{F70F}", "⌃F12"), ("\u{F700}", "⌃↑"), ("\u{F703}", "⌃→"), ("\u{F72D}", "⌃⇟")])
+    func everyKeyHasANameThatCanBeRead(characters: String, label: String) {
+        #expect(shortcut(characters, .control)?.label == label)
     }
 
-    @Test func theMenuTurnsTheEventLogOffAndOn() {
-        let menu = StatusMenu(engine: stage.engine, login: login.item())
-        defer { Preferences.savesLog = true }
-        #expect(item("Keep an Event Log", in: menu)?.state == .on)
-        click(item("Keep an Event Log", in: menu))
-        #expect(item("Keep an Event Log", in: menu)?.state == .off)
-        #expect(!stage.engine.log.writesByItself && !Preferences.savesLog)
-        click(item("Keep an Event Log", in: menu))
-        #expect(stage.engine.log.writesByItself && Preferences.savesLog)
+    /// Otherwise nothing could be copied any more, in any app.
+    @Test func commandAloneBelongsToTheApps() {
+        #expect(shortcut("c", .command) == nil && shortcut("c", [.command, .shift]) == nil && shortcut("c", []) == nil)
+        #expect(shortcut("c", [.command, .option])?.label == "⌥⌘C")
+    }
+
+    /// Such as one that was chosen before version 0.8.
+    @Test func aSavedShortcutIsNotQuestioned() throws {
+        let saved = Data(#"{"key":"l","keyCode":37,"modifiers":1048576}"#.utf8)
+        #expect(try JSONDecoder().decode(Shortcut.self, from: saved).label == "⌘L")
     }
 }

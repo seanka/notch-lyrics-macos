@@ -14,13 +14,24 @@ nonisolated struct Shortcut: Codable, Equatable {
 
     var label: String {
         let symbols: [(NSEvent.ModifierFlags, String)] = [(.control, "⌃"), (.option, "⌥"), (.shift, "⇧"), (.command, "⌘")]
-        return symbols.filter { flags.contains($0.0) }.map(\.1).joined() + key.uppercased()
+        return symbols.filter { flags.contains($0.0) }.map(\.1).joined() + (Self.name(of: key) ?? key.uppercased())
     }
 
-    /// Nil unless Control, Option or Command is held, because a plain key would stop working everywhere else.
+    /// Function and arrow keys arrive as private characters that no typeface can show.
+    private static func name(of key: String) -> String? {
+        if key == "Space" { return key }
+        guard let code = key.unicodeScalars.first.map({ Int($0.value) }) else { return nil }
+        if (NSF1FunctionKey...NSF35FunctionKey).contains(code) { return "F\(code - NSF1FunctionKey + 1)" }
+        return [NSUpArrowFunctionKey: "↑", NSDownArrowFunctionKey: "↓", NSLeftArrowFunctionKey: "←", NSRightArrowFunctionKey: "→",
+                NSHomeFunctionKey: "↖", NSEndFunctionKey: "↘", NSPageUpFunctionKey: "⇞", NSPageDownFunctionKey: "⇟",
+                NSDeleteFunctionKey: "⌦"][code]
+    }
+
+    /// Nil unless Control or Option is held. A plain key would stop working everywhere else, and Command alone belongs to
+    /// the apps: with ⌘C taken, nothing could be copied any more.
     @MainActor init?(event: NSEvent) {
         let flags = event.modifierFlags.intersection(Self.usable)
-        guard !flags.isDisjoint(with: [.control, .option, .command]),
+        guard !flags.isDisjoint(with: [.control, .option]),
               let key = event.charactersIgnoringModifiers?.trimmingCharacters(in: .controlCharacters), !key.isEmpty else { return nil }
         keyCode = UInt32(event.keyCode)
         modifiers = flags.rawValue
