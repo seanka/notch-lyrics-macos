@@ -66,7 +66,7 @@ struct TitleCleanerTests {
     @Test(arguments: [
         "Quiet Lamp - Live", "Quiet Lamp (Remix)", "Quiet Lamp - Acoustic", "Quiet Lamp (Paper’s Version)", "Quiet Lamp - Radio Edit", "Quiet Lamp - 2020",
         "Quiet Lamp - Live / Remastered 2011", "Quiet Lamp (Live at the Harbour)", "Quiet Lamp - Pt. 2", "(Holding) The Lamp", "Quiet-Lamp di Jalan",
-        "Quiet Lamp (From Paris)", "No Small Feat of Mine", "Quiet Lamp (🪁)", "Quiet Lamp (…)", "(Remastered 2011)", "- Lamp -", "...", "🪁", "Quiet (Lamp", "Lamp) Quiet",
+        "Quiet Lamp (From Paris)", "No Small Feat of Mine", "Quiet Lamp (🪁)", "Quiet Lamp (…)", "(Remastered 2011)", "(Remastered) Quiet Lamp", "- Lamp -", "...", "🪁", "Quiet (Lamp", "Lamp) Quiet",
         "静かな灯", "โคมไฟเงียบ", "مصباح هادئ", "מנורה שקטה (Live)", "Quiet Lamp feat. Paper Boat Remix",
     ])
     func everythingElseIsShownAsWritten(title: String) {

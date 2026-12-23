@@ -15,7 +15,11 @@ final class Engine {
     /// Seconds by which lyrics appear later on the present sound output.
     private(set) var delay = 0.0
     /// The lyrics of the current song. Nil if there are none.
-    @ObservationIgnored private(set) var found: FoundLyrics?
+    @ObservationIgnored private(set) var found: FoundLyrics? {
+        // The only place where the title changes, so it always belongs to these lyrics. Worked out once per song.
+        didSet { if found?.track != oldValue?.track { title = found.flatMap { SongTitle($0.track) } } }
+    }
+    @ObservationIgnored private var title: SongTitle?
     /// Called when `delay`, the shift of the song, or what they belong to may have changed.
     @ObservationIgnored var timingChanged: () -> Void = {}
     /// Why these lyrics, or why none.
@@ -50,8 +54,6 @@ final class Engine {
     @ObservationIgnored private var panel: IslandPanel?
 
     @ObservationIgnored private var songOnScreen: String?
-    /// Of the song that `found` belongs to.
-    @ObservationIgnored private var title: SongTitle?
     @ObservationIgnored private var lookup: Task<Void, Never>?
     @ObservationIgnored private var savingShift: Task<Void, Never>?
     @ObservationIgnored private var nextChange: Task<Void, Never>?
@@ -348,7 +350,6 @@ final class Engine {
     private func songChanged(left: Double?) {
         songOnScreen = state.trackID
         found = nil
-        title = nil
         explanation = nil
         wrongLyrics = .ready
         changes.write(to: log)
@@ -394,12 +395,10 @@ final class Engine {
         guard songOnScreen == song else { return }
         explanation = answer.explanation
         found = nil
-        title = nil
         defer { timingChanged() }
         switch answer.content {
         case .found(let lyrics):
             found = lyrics
-            title = SongTitle(lyrics.track)
             let schedule = schedule(for: lyrics)
             let scales = schedule.cues.compactMap { $0.current?.scale }
             log.add("lyrics", ["record": lyrics.version.recordID, "timing": lyrics.version.lyrics.timing.rawValue, "unsure": lyrics.isUnsure,

@@ -72,8 +72,7 @@ public enum TitleCleaner {
                 text += piece.raw
             }
         }
-        let shown = oneLine(text)
-        return shown.isEmpty ? oneLine(title) : shown
+        return oneLine(text)
     }
 
     /// Without line breaks and double spaces.
