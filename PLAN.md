@@ -455,9 +455,9 @@ You asked for this on 23 December. Details are in [docs/song-title-results.md](d
 - [x] With the switch off, the drawing is the same as in version 0.6. **Yes, compared pixel by pixel in 648 pictures.**
 - [x] The title never belongs to another song than the lyrics. **Yes, in automatic tests, also after quick skips. Not yet with the real Spotify.**
 - [x] Long titles, other scripts, a missing artist, Reduce Motion and Increase Contrast. **Yes, in automatic tests, and I looked at pictures of each.**
-- [ ] The app stays within 0.5% on average with the title on. **In a short test with an invented song, yes: 0.25% in lines and 0.17% in breaks. Not measured in the real app.**
+- [ ] The app stays within 0.5% on average with the title on. **No: 1.08% over 10 minutes in the real app, with the lit words on too. The quiet part was 0.43%. The rest are short bursts. The title does not cause them, it costs about 3 ms per song. Their cause is still open.**
 - [x] It is installed. **Yes, version 0.7 since 23 December, 15:20, with the switch off.**
-- [ ] It is what you meant, and you want to keep it on. **Only you can tell.**
+- [ ] It is what you meant, and you want to keep it on. **You turned it on on 23 December. Only you can tell.**
 
 No other extra is started.
 
