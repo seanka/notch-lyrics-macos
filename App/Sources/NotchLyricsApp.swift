@@ -25,6 +25,12 @@ final class NotchLyricsApp: NSObject, NSApplicationDelegate {
         if !Preferences.drawsAtNotch { settings.show() }
     }
 
+    func applicationWillTerminate(_ notification: Notification) {
+        // Shutting down, restarting and logging out come with a reason. "Quit" in the menu does not.
+        let why = NSAppleEventManager.shared().currentAppleEvent?.attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))
+        engine.stop(byMac: why != nil)
+    }
+
     /// Opening the app again from Finder shows the settings, in case the menu bar has no room for the icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
         settings?.show()

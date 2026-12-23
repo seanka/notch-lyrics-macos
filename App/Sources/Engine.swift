@@ -70,11 +70,10 @@ final class Engine {
     private static let skippedFrom = 15.0
 
     /// Tests replace whatever would reach the network, Spotify, the user's files or the rest of the Mac.
-    init(store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(),
+    init(log: EventLog = EventLog(), store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(),
          spotify: (EventLog) -> SpotifyWatcher = { SpotifyWatcher(log: $0) }, system: SystemWatcher = SystemWatcher(),
          findNotch: @escaping (Double) -> IslandLayout? = { IslandLayout.current(textSize: $0) },
          readOptions: @escaping () -> DisplayOptions = { .current }) {
-        let log = EventLog()
         self.log = log
         service = LyricsService(store: store, web: web, onProblem: { problem in
             Task { @MainActor in log.add("saving failed", ["problem": problem]) }
@@ -92,7 +91,10 @@ final class Engine {
     static var now: Double { ProcessInfo.processInfo.systemUptime }
 
     func start() {
-        log.add("start", ["notch": view.island.notch.width, "hasNotch": hasNotch, "textSize": textSize.rawValue])
+        let details: [String: Any] = ["notch": view.island.notch.width, "hasNotch": hasNotch, "textSize": textSize.rawValue]
+        log.add("start", details.merging(EventLog.identity) { $1 })
+        // At once, or a crash right after the start would leave no trace.
+        log.write()
         spotify.report = { [unowned self] in send($0) }
         spotify.pause = { [unowned self] in state.playback.nextReading }
         spotify.tick = { [unowned self] in checkSound() }
@@ -100,7 +102,11 @@ final class Engine {
             log.add(away ? "away" : "back")
             spotify.isAway = away
             send(.away(away))
-            guard !away else { return }
+            guard !away else {
+                // The Mac may lose its power before it wakes.
+                log.write()
+                return
+            }
             spotify.lookForSpotify()
             // A lid that was closed may have moved everything, with nobody listening.
             screensChanged()
@@ -118,6 +124,13 @@ final class Engine {
             spotify.start()
         }
         if Preferences.drawsAtNotch { setDrawsAtNotch(true) }
+    }
+
+    /// The last thing the app does. A log without this entry comes from an app that ended in another way.
+    func stop(byMac: Bool) {
+        changes.write(to: log)
+        log.add("quit", ["byMac": byMac])
+        log.write(waits: true)
     }
 
     // MARK: What the user can do
@@ -260,6 +273,11 @@ final class Engine {
         }
     }
 
+    func setSavesLog(_ saves: Bool) {
+        Preferences.savesLog = saves
+        log.setWritesByItself(saves)
+    }
+
     func savedCounts() async -> (songs: Int, corrections: Int) {
         (await service.savedSongs, await service.correctedSongs)
     }
@@ -363,7 +381,8 @@ final class Engine {
     private func schedule(for found: FoundLyrics) -> LineSchedule {
         let size = textSize.points
         let room = IslandLayout.widestShelf - 2 * IslandLayout.textPadding
-        return LineSchedule(found.version.lyrics, splitter: PhraseSplitter(maxWidth: room) { LineText.width($0, size: size) })
+        let splitter = PhraseSplitter(maxWidth: room, smallestScale: IslandLayout.smallestText / size) { LineText.width($0, size: size) }
+        return LineSchedule(found.version.lyrics, splitter: splitter)
     }
 
     /// Once a second, together with the readings. More of them after a jump are no reason to check the sound more often.
@@ -414,8 +433,8 @@ final class Engine {
         Task {
             // Switching takes a moment.
             try? await Task.sleep(for: .seconds(1))
-            log.add("space", ["shelfListed": panel.isListedOnScreen(), "dockListed": IslandPanel.dockIsListed(),
-                              "front": NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "unknown"])
+            // Without the name of the app in front, which is nobody's business. No Dock means full screen.
+            log.add("space", ["shelfListed": panel.isListedOnScreen(), "dockListed": IslandPanel.dockIsListed()])
         }
     }
 

@@ -2,26 +2,7 @@
 ///
 /// What the listener did is counted apart: pausing, skipping, hiding the lyrics, a call, locking the Mac.
 public struct MovementCount: Equatable, Sendable {
-    /// One line of the event log. Only what is needed here.
-    public struct Entry: Decodable, Equatable, Sendable {
-        public var event: String
-        /// On a clock that never jumps.
-        public var seconds: Double
-        public var open: Bool?
-        public var reason: String?
-        /// Whether music is playing, in entries called "music".
-        public var playing: Bool?
-        /// What Spotify announced. The only sign of playback in logs of versions before 0.3.
-        public var state: String?
-        /// The listener went to this song before the previous one was over. Versions before 0.3 do not say.
-        public var skipped: Bool?
-
-        public init(_ event: String, at seconds: Double, open: Bool? = nil, reason: String? = nil, playing: Bool? = nil,
-                    state: String? = nil, skipped: Bool? = nil) {
-            (self.event, self.seconds, self.open, self.reason) = (event, seconds, open, reason)
-            (self.playing, self.state, self.skipped) = (playing, state, skipped)
-        }
-    }
+    public typealias Entry = LogEntry
 
     /// Closed for one of these reasons, the shelf follows the song.
     private static let musicReasons: Set<String> = [

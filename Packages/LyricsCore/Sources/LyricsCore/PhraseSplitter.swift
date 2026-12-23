@@ -17,6 +17,8 @@ public struct Phrase: Equatable, Sendable {
 /// Splits lines that are too wide for the shelf into phrases that are shown one after the other.
 public struct PhraseSplitter {
     public var maxWidth: Double
+    /// Text never gets smaller than this part of its normal size, unless a line is over so fast that nothing else fits.
+    public var smallestScale: Double
     /// Seconds each phrase stays, so that it can be read.
     public var shortest = 0.9
     /// The width of a text at normal size. Passed in, because measuring needs a typeface.
@@ -25,10 +27,13 @@ public struct PhraseSplitter {
     /// Singing rarely takes longer than this per character. Used when only the start of a line is known.
     private static let slowestSinging = 0.15
     private static let scales = [1, 0.9, 0.8, 0.7, 0.6]
+    /// How long phrases stay if even the smallest text is not enough.
+    private static let hurried = [0.8, 0.7, 0.6, 0.5]
     private static let mostPhrases = 8
 
-    public init(maxWidth: Double, measure: @escaping (String) -> Double) {
+    public init(maxWidth: Double, smallestScale: Double = 0.6, measure: @escaping (String) -> Double) {
         self.maxWidth = maxWidth
+        self.smallestScale = smallestScale
         self.measure = measure
     }
 
@@ -38,11 +43,14 @@ public struct PhraseSplitter {
         guard width > maxWidth else { return [Phrase(text: line.text, start: line.start)] }
 
         let places = places(in: line, until: until)
-        for scale in Self.scales {
+        let sizes = Self.scales.filter { $0 > smallestScale } + [smallestScale]
+        // Smaller text first, and faster phrases only when that is not enough.
+        let ways = sizes.map { ($0, shortest) } + Self.hurried.map { (smallestScale, $0) }
+        for (scale, stay) in ways {
             // Adding up the parts is slightly off because of kerning, so leave a little room.
             let limit = maxWidth / scale - 2
             for count in (scale == 1 ? 2 : 1)...Self.mostPhrases {
-                guard let cuts = cuts(places, into: count, limit: limit, until: until) else { continue }
+                guard let cuts = cuts(places, into: count, limit: limit, stay: stay, until: until) else { continue }
                 return zip(cuts, cuts.dropFirst()).map { from, to in
                     let text = line.text[places[from].index..<places[to].index]
                     return Phrase(text: text.trimmingCharacters(in: .whitespaces), start: places[from].time, scale: scale)
@@ -100,7 +108,7 @@ public struct PhraseSplitter {
 
     /// The best way to cut the line into `count` phrases, as positions in `places`. Nil if there is none in which
     /// every phrase fits and stays long enough. Prefers phrases of similar width, and cuts after punctuation.
-    private func cuts(_ places: [Place], into count: Int, limit: Double, until: Double) -> [Int]? {
+    private func cuts(_ places: [Place], into count: Int, limit: Double, stay: Double, until: Double) -> [Int]? {
         let last = places.count - 1
         guard count <= last else { return nil }
         let ideal = places[last].width / Double(count)
@@ -114,7 +122,7 @@ public struct PhraseSplitter {
                     let width = places[to].width - places[from].width
                     guard width <= limit else { break }
                     let leaves = to == last ? until : places[to].time
-                    guard leaves - places[from].time >= shortest else { continue }
+                    guard leaves - places[from].time >= stay else { continue }
                     let unevenness = (width - ideal) / maxWidth
                     let cost = way.cost + unevenness * unevenness + (to == last || places[to].followsPunctuation ? 0 : 0.05)
                     if cost < next[to]?.cost ?? .infinity { next[to] = (cost, way.path + [to]) }

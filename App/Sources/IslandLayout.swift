@@ -2,7 +2,9 @@ import AppKit
 
 /// Where the notch is and how large everything around it is. Read from macOS, never fixed.
 nonisolated struct IslandLayout: Equatable {
-    static let widestShelf: CGFloat = 400
+    static let widestShelf: CGFloat = 440
+    /// Very fast lines get smaller text, down to this many points.
+    static let smallestText: CGFloat = 10
     static let textPadding: CGFloat = 18
     /// Free space around the shelf, because the spring overshoots a little when it opens.
     static let margin: CGFloat = 8

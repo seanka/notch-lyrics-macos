@@ -76,7 +76,7 @@ final class Stage {
 
     private let asked: Locked<DisplayOptions>
     private let notch: Locked<IslandLayout?>
-    private let folder = URL.temporaryDirectory.appending(path: "NotchLyricsTests/\(UUID().uuidString)")
+    let folder = URL.temporaryDirectory.appending(path: "NotchLyricsTests/\(UUID().uuidString)")
 
     init(isLocked: @escaping @MainActor () -> Bool = { false }) {
         let notch = Locked<IslandLayout?>(Self.layout), asked = Locked(DisplayOptions()), spotify = spotify
@@ -86,7 +86,8 @@ final class Stage {
             (request.url!.path().hasSuffix("search") ? Data("[]".utf8) : Self.record,
              HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
-        engine = Engine(store: LyricsStore(folder: folder), web: web,
+        engine = Engine(log: EventLog(folder: folder.appending(path: "logs"), writesByItself: true, writesAfter: 0.3),
+                        store: LyricsStore(folder: folder), web: web,
                         spotify: { SpotifyWatcher(log: $0, reader: spotify, find: { 1 }) },
                         system: SystemWatcher(centers: centers, isLocked: isLocked),
                         findNotch: { size in

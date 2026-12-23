@@ -1,15 +1,18 @@
 import AppKit
 import LyricsLibrary
+import ServiceManagement
 
 /// The icon in the menu bar and its menu.
 final class StatusMenu: NSObject, NSMenuDelegate {
     var openSettings: () -> Void = {}
 
     private let engine: Engine
+    private let login: LoginItem
     private var item: NSStatusItem?
 
-    init(engine: Engine) {
+    init(engine: Engine, login: LoginItem = LoginItem()) {
         self.engine = engine
+        self.login = login
     }
 
     /// Puts the icon in the menu bar.
@@ -58,8 +61,23 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         add(to: menu, "Clear Saved Lyrics…", #selector(clear))
         add(to: menu, "Settings…", #selector(settings))
         menu.addItem(.separator())
+        addLoginItem(to: menu)
+        menu.addItem(.separator())
+        add(to: menu, "Keep an Event Log on This Mac", #selector(toggleLog)).state = engine.log.writesByItself ? .on : .off
+        if engine.log.writesByItself, engine.log.problem != nil { add(to: menu, "The event log cannot be saved right now") }
         add(to: menu, "Save Event Log", #selector(saveLog))
+        menu.addItem(.separator())
         add(to: menu, "Quit Notch Lyrics", #selector(quit))
+    }
+
+    /// Asked anew every time, because it can change in System Settings.
+    private func addLoginItem(to menu: NSMenu) {
+        switch login.state {
+        case .on: add(to: menu, "Open at Login", #selector(toggleLogin)).state = .on
+        case .off: add(to: menu, "Open at Login", #selector(toggleLogin))
+        case .needsApproval: add(to: menu, "Open at Login: Allow in System Settings…", #selector(allowLogin)).state = .mixed
+        case .notInstalled: add(to: menu, "Open at Login: only for the copy in Applications")
+        }
     }
 
     /// What can be corrected in the song that is playing.
@@ -111,8 +129,19 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func earlierInSong() { engine.moveLyricsInSong(by: -LyricsService.shiftStep) }
     @objc private func laterInSong() { engine.moveLyricsInSong(by: LyricsService.shiftStep) }
     @objc private func toggleLookups() { engine.setLooksUpOnline(!engine.looksUpOnline) }
+    @objc private func toggleLog() { engine.setSavesLog(!engine.log.writesByItself) }
+    @objc private func allowLogin() { SMAppService.openSystemSettingsLoginItems() }
     @objc private func settings() { openSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
+
+    @objc private func toggleLogin() {
+        do {
+            try login.turn(login.state == .off)
+        } catch {
+            // macOS also reports an error if the user turned it off in System Settings before.
+            if login.state == .needsApproval { allowLogin() } else { NSAlert(error: error).runModal() }
+        }
+    }
 
     @objc private func changeTextSize(_ sender: NSMenuItem) {
         if let size = Preferences.TextSize(rawValue: sender.tag) { engine.setTextSize(size) }
@@ -135,7 +164,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     static func clearQuestion(songs: Int, corrections: Int) -> NSAlert {
         let alert = NSAlert()
         alert.messageText = "Delete the saved lyrics of \(songs) song\(songs == 1 ? "" : "s")?"
-        alert.informativeText = "They are a list of what you have played. Each song is looked up again the next time it plays."
+        alert.informativeText = "They are a list of what you have played. Each song is looked up again the next time it plays. The event log also holds the numbers of these lyrics. The app deletes its log files after 14 days. Copies you saved stay until you delete them."
         alert.addButton(withTitle: "Delete").hasDestructiveAction = true
         alert.addButton(withTitle: "Cancel")
         if corrections > 0 {

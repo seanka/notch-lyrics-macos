@@ -21,6 +21,12 @@ enum Preferences {
         set { store.set(newValue, forKey: "looksUpOnline") }
     }
 
+    /// Whether the event log is written to a file by itself.
+    static var savesLog: Bool {
+        get { store.object(forKey: "savesLog") as? Bool ?? true }
+        set { store.set(newValue, forKey: "savesLog") }
+    }
+
     static var textSize: TextSize {
         get { TextSize(rawValue: store.integer(forKey: "textSize")) ?? .small }
         set { store.set(newValue.rawValue, forKey: "textSize") }

@@ -58,6 +58,27 @@ struct PhraseSplitterTests {
         #expect(280 * phrases[0].scale <= 200)
     }
 
+    /// At 0.8 the line needs three phrases, which cannot all stay 0.9 s. At 0.6 two are enough.
+    @Test func phrasesChangeFasterBeforeTextGetsTooSmall() {
+        let text = "Paper boats along the copper river under seven orange"
+        var splitter = splitter
+        splitter.smallestScale = 0.8
+        let phrases = splitter.split(line(text, to: 12_100), until: 12.1)
+        #expect(phrases.count == 3)
+        #expect(phrases.allSatisfy { $0.scale == 0.8 })
+        let stays = zip(phrases, phrases.dropFirst().map(\.start) + [12.1]).map { $1 - $0.start }
+        #expect(stays.min()! < 0.9 && stays.min()! >= 0.5)
+        // With smaller text allowed, there is no hurry.
+        #expect(self.splitter.split(line(text, to: 12_100), until: 12.1).map(\.scale) == [0.6, 0.6])
+    }
+
+    @Test func aHurryNeverGoesBelowHalfASecond() {
+        var splitter = splitter
+        splitter.smallestScale = 0.8
+        let text = "Paper boats along the copper river under seven orange"
+        #expect(splitter.split(line(text, to: 10_900), until: 10.9).map(\.text) == [text])
+    }
+
     @Test func nothingIsEverCutOff() {
         let text = String(repeating: "seven little lamps ", count: 8).trimmingCharacters(in: .whitespaces)
         let phrases = splitter.split(line(text, to: 10_500), until: 10.5)
@@ -87,7 +108,10 @@ struct PhraseSplitterTests {
             #expect(phrases.allSatisfy { splitter.measure($0.text) * $0.scale <= 200.001 })
             guard phrases.count > 1 else { continue }
             let ends = phrases.dropFirst().map(\.start) + [until]
-            #expect(zip(phrases, ends).allSatisfy { $1 - $0.start >= 0.9 - 1e-9 })
+            let stays = zip(phrases, ends).map { $1 - $0.start }
+            #expect(stays.allSatisfy { $0 >= 0.5 - 1e-9 })
+            // Only at the smallest size may they be in a hurry.
+            #expect(phrases[0].scale == splitter.smallestScale || stays.allSatisfy { $0 >= 0.9 - 1e-9 })
         }
     }
 }

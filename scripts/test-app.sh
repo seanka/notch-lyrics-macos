@@ -5,4 +5,4 @@ cd "$(dirname "$0")/.."
 
 xcodegen generate --quiet
 xcodebuild -project NotchLyrics.xcodeproj -scheme NotchLyricsTests -destination 'platform=macOS,arch=arm64' \
-  -derivedDataPath build/TestData -quiet test "$@"
+  -derivedDataPath build.noindex/TestData -quiet test "$@"
