@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.4 is in Applications. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.4 is in Applications. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built in a separate copy (version 0.5) and not installed. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -30,6 +30,7 @@ This replaces something I suggested earlier: album art, and an island that expan
 | 4b | One line or two, chosen on your screen in milestone 0 | Two: the current line and the next one, dimmed | The shelf is 48 pt high instead of 28, so it covers more of the window below |
 | 4c | Very small text in fast songs, asked on 23 December | Never below 10 pt, and a shelf up to 440 pt wide instead of 400 | A few phrases change faster than every 0.9 s. Songs with long lines cover 20 pt more on each side. |
 | 4d | Whether the app saves its event log by itself, asked on 23 December | Yes | Once a minute, only on this Mac, deleted after 14 days. The menu turns it off. |
+| 4e | How words light up, chosen by eye on 23 December | Each word fades to white, with a soft contrast | Unsung words are 72% white, brighter than the next line. You turned down a stronger contrast (50%) and a light that sweeps through each word. |
 
 ### What "better" means
 
@@ -105,6 +106,7 @@ The drawing is from before milestone 0 and shows A with one line.
 | Situation | What you see |
 |---|---|
 | Line being sung | The line, appearing about 0.15 s early. The next line slides up into its place in 0.24 s. |
+| Line being sung, with "Highlight Words" on | Words that are not sung yet are 72% white. Each fades to full white in 0.18 s, at its real time and not early. Only with word timing. Other lines look as before. |
 | Short break | The last line stays, with the next one below it |
 | Long break (8 s or more, see section 5) | The shelf closes, then reopens 0.6 s before the next line |
 | Skip to another song | The old line disappears as soon as the app notices. Spotify announces track changes, so this is normally immediate, and about 1 s at worst. |
@@ -121,7 +123,7 @@ The drawing is from before milestone 0 and shows A with one line.
 | Permission refused or removed | Hidden. The menu has a button to the right settings page. |
 | Spotify closed, Mac asleep or locked | Hidden, and the app stops checking |
 | Reduce Motion is on | Fades only, nothing slides |
-| Increase Contrast is on | The next line is 85% white instead of 60% |
+| Increase Contrast is on | The next line is 85% white instead of 60%, and unsung words are 75% instead of 72% |
 
 ### Menu bar icon
 
@@ -131,6 +133,7 @@ The drawing is from before milestone 0 and shows A with one line.
 - Timing: earlier or later by 0.1 s, saved per song
 - This sound output: earlier or later by 0.05 s, saved per pair of headphones or speakers
 - Text size
+- Highlight words, on or off. Off until you turn it on.
 - Look up new songs online, on or off
 - Clear saved lyrics
 - Open at login. It shows what macOS says, and works only for the copy in Applications.
@@ -153,6 +156,7 @@ notch-lyrics/
     PlaybackState             what is playing, and what to do when that changes
     SongCheck                 makes sure a position belongs to the song it is reported for
     PlaybackClock             predicts the position between readings
+    SungWord, Highlight       which words a phrase has, and how the light on them moves
     LineSchedule              which line now, when the next change is due
     LRCParser                 line-timed lyrics
     LyricsfileParser          word-timed lyrics (LRCLIB's own format)
@@ -171,6 +175,7 @@ notch-lyrics/
     SystemWatcher             sleep, lock, displays, sound output, microphone in use
     Engine                    connects the parts and hands each change over on time
     IslandPanel, IslandView   the window and the drawing
+    WordLight                 dims the words of the current line until they are sung
     SettingsWindow            also asks for the Spotify permission
     StatusMenu, Shortcut, LoginItem
     EventLog                  recent events in memory, added to a file once a minute
@@ -191,6 +196,7 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 - Compared with the prediction, a difference under 40 ms is ignored, 40 to 250 ms is corrected silently, and 250 ms or more is confirmed by a second reading and treated as a seek.
 - Spotify's own change notifications only trigger an earlier reading. Nothing depends on them. *Measured:* they arrive on track changes (10 of 10), pauses (14 of 14) and resumes (9 of 10), but never on a seek (0 of 27).
 - After a resume, the app takes a fresh reading before it moves on. *Measured:* the song continues about 0.3 s further than the position Spotify gave while paused.
+- If two quick readings in a row give the same position, Spotify is buffering. Until version 0.4 the app took that for a small seek, again and again, so in simulation the position moved back and forth by up to 0.4 s. While Spotify buffers, the app reads four times a second.
 - One failed reading changes nothing on screen. *Measured:* three times, Spotify looked closed for about 1 s while it was running. Cause unknown. Spotify counts as closed only when macOS reports that its process ended, or after 5 s without an answer.
 - The sound output and the microphone are checked once a second, right after a reading, because the processor is awake then. Only apps that use sound at that moment are asked whether they are recording. Every 5 s all of them are asked. *Measured:* macOS announces when an app starts to use sound, but not when it starts to record.
 - Every lookup remembers which song it was for. A result that arrives after the song has changed is saved but never shown.
@@ -206,6 +212,10 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 ### Drawing on time
 
 Each line is handed to Core Animation 0.05 s early with an exact start time, so a seek or skip has little to undo. Nothing redraws every frame. Timers use zero tolerance. *Measured:* the default Swift timer was typically 114 ms late, zero tolerance about 2 ms.
+
+The light on the words of a line is one animation, handed over together with the line. The app does nothing more until the next line, unless the clock changes: a pause, a seek, a correction, the delay of the sound output or the timing of the song. Then a new animation takes over from the light as it is. After a correction under 250 ms, a word that is lit stays lit.
+
+macOS puts the screen together again for every step of that light, and this work shows up under its window server, not under the app. So the light changes at most 30 times a second, and rests between words.
 
 A break is counted from the end of singing, which is known only from word timing or a blank time stamp. If a song has neither, the shelf closes 8 s after a line starts, and only when the next line is at least 12 s away.
 
@@ -393,11 +403,26 @@ A day on which you hardly use the Mac does not count. If the holidays take some,
 
 Pick from section 7, one at a time, each with its own off switch.
 
+**Started before stop or go.** At the start of the project you chose words as the first extra. On 23 December 2026, on the first day of the week, you said to build it already. You knew that this puts the work at risk: **if the answer on 30 December is stop, it may be thrown away.** It is built on its own branch, and version 0.4 stays as it is while you judge it.
+
+#### First extra: words light up as they are sung
+
+Done when each of these is ticked. Details are in [docs/milestone-5-results.md](docs/milestone-5-results.md).
+
+- [x] You picked the look by eye from three. **Each word fades to white, with a soft contrast.**
+- [x] With the switch off, the drawing is the same as in version 0.4. **Yes, compared pixel by pixel at 160 moments.**
+- [x] The light follows pauses, resumes, seeks, corrections, a changed delay and a song change in the middle of a line. **Yes, in automatic tests. Not yet with the real Spotify.**
+- [ ] The words fit what you hear, in songs you know. **Only you can tell. By ear, word timing is confirmed on three songs.**
+- [ ] The app stays within 0.5% on average with the light on. **Estimate: about 0.48%. Not yet measured over 10 minutes in the real app.**
+- [ ] It is installed, and you want to keep it on.
+
+No other extra is started.
+
 ## 7. Ideas
 
 | Idea | Verdict |
 |---|---|
-| Words fill in as they are sung | Strongest extra. *Measured:* 9 of 10 songs had word timing in one sample. In another it was 6 of 10: 4 of 5 English songs, but only 2 of 5 Indonesian ones. |
+| Words light up as they are sung | **Built, not installed. See milestone 5.** Strongest extra. *Measured:* 9 of 10 songs had word timing in one sample. In another it was 6 of 10: 4 of 5 English songs, but only 2 of 5 Indonesian ones. |
 | Sung words take the album cover's colour | Good with the highlight, pointless without it. Needs a cover download per song. |
 | Hold a shortcut to peek at the previous line | Less useful now that the next line is always shown. |
 | Lyrics beside the notch in full-screen apps | Possible: in milestone 0 the shelf showed over full-screen Safari with the original window setting. Promising, because I expect that strip to be black and empty. It must hide when the pointer reaches the top of the screen, because the menu bar appears there. Untested, and only worth it if you start using full screen. |
@@ -430,7 +455,7 @@ Lyrics text never goes into the repository. Test files use real timestamps with 
 | Take Five (Dave Brubeck) | Instrumental | Hidden, menu says "Instrumental" |
 | Your five songs (not named yet) | What Dynamic Lyrics gets wrong for you | Right lyrics, or nothing with a reason |
 
-**Playback cases:** natural track change, ten quick skips, seek forward and back, a 2 s and a 2 h pause, a resume 0.3 s past the paused position, one failed reading, repeat one, buffering, sleep in the middle of a line, Spotify quitting in the middle of a line, permission removed, slow replies, and a lookup that finishes after the song has changed.
+**Playback cases:** natural track change, ten quick skips, seek forward and back, a 2 s and a 2 h pause, a resume 0.3 s past the paused position, one failed reading, repeat one, buffering, sleep in the middle of a line, Spotify quitting in the middle of a line, permission removed, slow replies, and a lookup that finishes after the song has changed. For the light on the words also: a correction of up to 0.25 s, a changed delay, and each of these in the middle of a line.
 
 **The rule that must always hold:** once the app has noticed a track change, no line from the previous song is visible, whatever order events arrive in.
 

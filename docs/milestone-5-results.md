@@ -1,0 +1,76 @@
+# Milestone 5: results
+
+23 December 2026. **The first extra is built: words light up as they are sung.** It is version 0.5, on the branch `claude/milestone-5-4374de`. It is not installed. Version 0.4 keeps running at your notch, untouched.
+
+You started this before stop or go. If the answer on 30 December is stop, it may be thrown away. No other extra is started.
+
+## What it does
+
+- In the current line, words that are not sung yet are 72% white. Each fades to full white in 0.18 s, at the moment it is sung. The next line stays as it was.
+- "Highlight Words" in the menu turns it on. It is **off** until you do.
+- Only with real word timing. A song that has times for lines only looks as before, and with the switch on the menu says so.
+- With Reduce Motion it looks the same: whole words fade, and nothing sweeps across. With Increase Contrast, unsung words are 75% white.
+
+**You chose the look by eye** from three, in a small window with an invented song at 16 pt:
+
+| Look | Unsung words | |
+|---|---|---|
+| **Each word fades to white, with a soft contrast** | 72% white | **Your choice, and my recommendation** |
+| The same with a stronger contrast | 50% white | A new line starts darker than the next line below it, which is 60% white |
+| A light that sweeps through each word | 50% white | Moves almost all the time, and needs almost twice as many frames from macOS |
+
+## Where it stands
+
+| Done when (from the plan) | State | How I know |
+|---|---|---|
+| You picked the look by eye | **Done** | See above |
+| With the switch off, the drawing is as in version 0.4 | **Done** | 160 moments compared pixel by pixel, at three text sizes, with Reduce Motion and with Increase Contrast: no difference |
+| The light follows whatever happens to the song | **Done in tests** | Pause, resume, seek, a correction of 0.04 to 0.25 s, a changed delay, buffering and a song change, each in the middle of a line. Not yet with the real Spotify. |
+| The words fit what you hear | Open | Only you can tell |
+| At most 0.5% on average with the light on | Open | Estimate: about 0.48%. The 10 minutes in the real app are not measured yet, see below |
+| Installed, and you want to keep it on | Open | Your decision |
+
+## Processor use
+
+**The app itself: next to nothing.** One line takes the app 0.19 ms without the light and 0.29 ms with it, over 600 lines each. While an invented song played, the measuring program used 0.05% without the light and 0.07% with it. On top of the 0.46% from milestone 3, that makes about 0.48%. This is an estimate: the 10 minutes in the real app are still to be measured.
+
+**macOS: a little more.** The window server draws what the app hands over. In four quiet moments, with a new line about every 3.5 s:
+
+| | Window server, share of one core |
+|---|---|
+| Nothing moves | 5.7% |
+| Lines without the light | 20.9% (15.5 to 23.8%) |
+| Lines with the light | 22.6% (21.0 to 24.9%) |
+
+So the light adds about 2 points, which is less than the differences between two runs without it. It was measured in a small window on the desktop, not at the notch.
+
+Two things keep it low. Each phrase is one animation, handed over once, so the app does nothing while the words light up. And I limited the light to 30 frames a second: in a full line of 3 s, macOS then draws about 50 frames instead of 178. Between words it rests.
+
+## What was checked
+
+**Tests.** 308 automatic tests pass: the 248 from before and 60 new ones. I broke 27 rules on purpose, one at a time. At first the tests missed two of them, so I sharpened those tests. Now they notice all 27.
+
+**Real records.** In the six regression songs of the plan that have word timing, all 365 lines can light up, whole or split. None of their 3,036 words has an end time, so the app never relies on one. I looked at counts only, never at the words.
+
+**Difficult text.** Words that overlap, repeat or run backwards in time, Japanese and Thai without spaces, Hebrew from right to left, both directions in one line, emoji, and smaller text. If the words in a file do not add up to its line, that line stays as it is now.
+
+**The signed build.** It builds and is signed by team `GHTUG2YU8H`. I neither installed nor opened it.
+
+## A fault I found on the way
+
+While Spotify buffers, the app took the stand-still for a small seek, again and again. With whole lines you would hardly notice. With lit words, they would have flickered. Now it recognises buffering at the second reading, and the line and the light stand still.
+
+**This is the one change that also applies with the switch off.** It is in version 0.5 only. I found it with a simulated player, not with the real Spotify.
+
+## Only you can check
+
+1. Do the words light up when you hear them? Take a few songs you know well. Word timing is confirmed by ear on three songs only, and the check with 50 of your songs is still open.
+2. On your Bluetooth headphones, set Earlier or Later first. A wrong delay is easier to notice with words than with lines.
+3. Does it disturb you while you work? It moves more than whole lines do.
+4. Pause, skip and jump a few times.
+
+## Worth knowing
+
+- In very fast songs, words light up faster than 0.18 s apart. In Rap God that is more than half of them, so it looks more like a wave.
+- After a correction under 0.25 s, a word that is lit stays lit. The light waits instead of going back.
+- The preview window and the measuring programs are not in the repository.
