@@ -139,8 +139,7 @@ struct LyricsServiceTests {
 
     @Test func theWholeRecordIsSavedWithItsDate() async throws {
         let bench = Bench()
-        var record = Song.record(1, lines: 12, words: 10)
-        record.hasWordSync = true
+        let record = Song.record(1, lines: 12, words: 10)
         bench.web.exact = [record]
         await bench.play(track)
         let saved = try #require(bench.store.song(track.id))
@@ -376,6 +375,137 @@ struct LyricsServiceTests {
         #expect(bench.web.asked.count == count)
     }
 
+    /// The check for better lyrics takes a moment, so the user corrects the old ones after it as well as before.
+    @Test(arguments: [true, false])
+    func aTimingChangedDuringTheCheckIsNotLost(comesFirst: Bool) async throws {
+        let bench = Bench()
+        bench.web.exact = [Song.record(1, lines: 10)]
+        await bench.play(track)
+        bench.calendar.pass(days: 31)
+        bench.web.found = [Song.record(2, words: 10)]
+        if comesFirst {
+            bench.web.takes = .milliseconds(60)
+            let track = track
+            let playing = Task { await bench.play(track) }
+            try await Task.sleep(for: .milliseconds(30))
+            #expect(await bench.service.shift(track.id, by: 0.25) == 0.25)
+            #expect(await playing.value.summary == ["1 lines"])
+        } else {
+            #expect(await bench.play(track).summary == ["1 lines"])
+            #expect(await bench.service.shift(track.id, by: 0.25) == 0.25)
+        }
+        let count = bench.web.asked.count
+        for service in [bench.service, bench.relaunched()] {
+            guard case .answer(let answer) = await Bench.play(track, on: service)[0] else { return }
+            #expect(answer.summary == "1 lines" && answer.found?.shift == 0.25)
+        }
+        #expect(bench.web.asked.count == count, "a version tuned by ear is not checked again")
+    }
+
+    @Test func otherLyricsChosenDuringTheCheckAreNotLost() async throws {
+        let bench = Bench()
+        bench.web.exact = [Song.record(1, lines: 10)]
+        await bench.play(track)
+        bench.calendar.pass(days: 31)
+        bench.web.found = [Song.record(2, words: 17), Song.record(3, lines: 17, texts: Song.words.reversed())]
+        #expect(await bench.play(track).summary == ["1 lines"])
+        // "Wrong Lyrics" is about the lyrics on the shelf, so the better ones are among those on offer.
+        #expect(try await bench.service.nextVersion(for: track.id)?.summary == "2 document")
+        #expect(try await bench.service.nextVersion(for: track.id)?.summary == "3 lines")
+        #expect(await bench.play(track).summary == ["3 lines"])
+        #expect(await Bench.play(track, on: bench.relaunched()).summary == ["3 lines"])
+    }
+
+    // MARK: Corrections and trouble
+
+    /// "Clear Saved Lyrics" keeps the corrections, and LRCLIB does not have the chosen record just then.
+    @Test func aChosenRecordThatIsGoneIsNotForgotten() async throws {
+        let bench = Bench()
+        bench.web.exact = [Song.record(1, words: 10)]
+        bench.web.found = [Song.record(2, lines: 17, texts: Song.words.reversed())]
+        await bench.play(track)
+        #expect(try await bench.service.nextVersion(for: track.id)?.summary == "2 lines")
+        await bench.service.shift(track.id, by: 0.25)
+        try await bench.service.clear(corrections: false)
+
+        let chosen = bench.web.found
+        bench.web.found = []
+        let service = bench.relaunched()
+        #expect(await Bench.play(track, on: service).summary == ["1 document"], "the app's own choice until then")
+        #expect(try bench.store.loadCorrections().songs[track.id]?.choice?.recordID == 2)
+
+        // Not asked for at every play, but once a day.
+        let count = bench.web.asked.count
+        #expect(await Bench.play(track, on: service).summary == ["1 document"])
+        #expect(bench.web.asked.count == count)
+        bench.web.found = chosen
+        bench.calendar.pass(days: 1.1)
+        #expect(await Bench.play(track, on: service).summary == ["1 document"], "nothing changes in the middle of a song")
+        #expect(bench.web.paths.last == "get/2")
+        guard case .answer(let answer) = await Bench.play(track, on: service)[0] else { return }
+        #expect(answer.summary == "2 lines" && answer.found?.shift == 0.25)
+        #expect(bench.store.song(track.id)?.missingChoice == nil)
+    }
+
+    @Test func aMissingChoiceIsNotAskedForAgainOnceTheUserGivesItUp() async throws {
+        let bench = Bench()
+        bench.web.exact = [Song.record(1, words: 10)]
+        bench.web.found = [Song.record(2, lines: 17, texts: Song.words.reversed())]
+        await bench.play(track)
+        _ = try await bench.service.nextVersion(for: track.id)
+        try await bench.service.clear(corrections: false)
+        bench.web.found = []
+        let service = bench.relaunched()
+        await Bench.play(track, on: service)
+        #expect(await service.useOwnChoice(for: track.id)?.summary == "1 document")
+        for _ in 0..<2 {
+            bench.calendar.pass(days: 1.1)
+            await Bench.play(track, on: service)
+        }
+        #expect(bench.web.paths.count { $0 == "get/2" } == 1)
+        #expect(bench.store.song(track.id)?.missingChoice == nil)
+    }
+
+    @Test func correctionsThatCannotBeSavedAreReportedAndSavedLater() async throws {
+        let bench = Bench()
+        bench.web.exact = [Song.record(1, words: 10)]
+        let news = Locked<[StorageNews]>([])
+        var pace = LyricsService.Pace()
+        pace.startsAfter = .milliseconds(1)
+        pace.savesAgainAfter = .milliseconds(50)
+        let service = LyricsService(store: bench.store, web: bench.web.web(), pace: pace, now: { bench.calendar.now },
+                                    onStorage: { new in news.with { $0.append(new) } })
+        await Bench.play(track, on: service)
+        // A folder in which nothing can be written, as on a full disk.
+        let folder = bench.folder.path
+        try FileManager.default.setAttributes([.posixPermissions: 0o555], ofItemAtPath: folder)
+        await service.shift(track.id, by: 0.25)
+        try await Task.sleep(for: .milliseconds(180))
+        #expect(news.with(\.self) == [.correctionsNotSaved], "told once, not at every attempt")
+        #expect(await service.known(track.id)?.answer.found?.shift == 0.25)
+
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: folder)
+        for _ in 0..<100 where news.with(\.count) < 2 { try await Task.sleep(for: .milliseconds(10)) }
+        #expect(news.with(\.self) == [.correctionsNotSaved, .correctionsSaved])
+        #expect(try bench.store.loadCorrections().songs[track.id]?.shifts.values.first == 0.25)
+    }
+
+    /// As version 0.8 writes it. No later version may lose what is in here, so never change this text.
+    @Test func correctionsOfEarlierVersionsCanBeRead() throws {
+        let bench = Bench()
+        let file = """
+        {"artists":{"lamp":"latin"},"songs":{"spotify:track:1":{"choice":{"fingerprint":"abc","recordID":2,"source":"lines"},\
+        "isHidden":false,"seen":["abc","def"],"shifts":{"abc":-0.25}},"spotify:track:2":{"isHidden":true,"seen":[],"shifts":{}}}}
+        """
+        try FileManager.default.createDirectory(at: bench.folder, withIntermediateDirectories: true)
+        try Data(file.utf8).write(to: bench.folder.appending(path: "corrections.json"))
+        let corrections = try bench.store.loadCorrections()
+        #expect(corrections.songs["spotify:track:1"]?.choice?.recordID == 2)
+        #expect(corrections.songs["spotify:track:1"]?.shifts == ["abc": -0.25])
+        #expect(corrections.songs["spotify:track:2"]?.isHidden == true)
+        #expect(corrections.artists == ["lamp": .latin])
+    }
+
     // MARK: "Clear saved lyrics"
 
     @Test func clearingKeepsCorrectionsUnlessToldOtherwise() async throws {
@@ -411,7 +541,9 @@ struct LyricsServiceTests {
         let file = bench.folder.appending(path: "corrections.json")
         try FileManager.default.createDirectory(at: bench.folder, withIntermediateDirectories: true)
         try Data("not JSON".utf8).write(to: file)
-        let service = bench.relaunched()
+        let news = Locked<[StorageNews]>([])
+        let service = LyricsService(store: bench.store, web: bench.web.web(), onStorage: { new in news.with { $0.append(new) } })
+        #expect(news.with(\.self) == [.correctionsNotRead])
         await service.hide(track.id)
         let names = try FileManager.default.contentsOfDirectory(atPath: bench.folder.path).sorted()
         #expect(names.count == 2 && names[0].hasPrefix("corrections-unreadable-"))

@@ -33,6 +33,15 @@ public enum LyricsNews: Sendable {
     case failed(any Error)
 }
 
+/// What happened to the files, for telling the user.
+public enum StorageNews: String, Sendable {
+    case correctionsNotRead = "corrections could not be read"
+    case correctionsNotSaved = "corrections could not be saved"
+    /// After an attempt that failed.
+    case correctionsSaved = "corrections are saved again"
+    case lyricsNotSaved = "lyrics could not be saved"
+}
+
 /// Finds the lyrics for a song: the user's own choice first, then what is saved, then LRCLIB.
 public actor LyricsService {
     public struct Pace: Sendable {
@@ -40,6 +49,8 @@ public actor LyricsService {
         public var startsAfter = Duration.seconds(1)
         /// The wait after each failure in a row. The last one repeats.
         public var retries: [Duration] = [.seconds(5), .seconds(15), .seconds(60)]
+        /// The wait before corrections that could not be saved are written again.
+        public var savesAgainAfter = Duration.seconds(60)
         public init() {}
     }
 
@@ -47,7 +58,7 @@ public actor LyricsService {
     private let web: LRCLIB
     private let pace: Pace
     private let now: @Sendable () -> Date
-    private let onProblem: @Sendable (String) -> Void
+    private let onStorage: @Sendable (StorageNews) -> Void
 
     private var corrections = Corrections()
     private var looksUp = true
@@ -60,18 +71,23 @@ public actor LyricsService {
     private var latestSearch: (trackID: String, records: [LyricsRecord])?
     /// Songs that could not be written to the disk.
     private var unsaved: [String: SavedSong] = [:]
+    /// Better lyrics that were found while the old ones were on the shelf. Saved when the next song starts, because
+    /// until then the user can still correct what is shown.
+    private var waiting: [SavedSong] = []
+    /// Not nil while the corrections are not on the disk.
+    private var savingAgain: Task<Void, Never>?
 
     public init(store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(), pace: Pace = Pace(),
-                now: @escaping @Sendable () -> Date = { .now }, onProblem: @escaping @Sendable (String) -> Void = { _ in }) {
+                now: @escaping @Sendable () -> Date = { .now }, onStorage: @escaping @Sendable (StorageNews) -> Void = { _ in }) {
         self.store = store
         self.web = web
         self.pace = pace
         self.now = now
-        self.onProblem = onProblem
+        self.onStorage = onStorage
         do {
             corrections = try store.loadCorrections()
         } catch {
-            onProblem("corrections could not be read")
+            onStorage(.correctionsNotRead)
             try? store.setAsideCorrections(at: now())
         }
     }
@@ -88,6 +104,7 @@ public actor LyricsService {
     ///
     /// `details` is asked for title, artist, album and length only if a request is needed.
     public func follow(_ trackID: String, details: @Sendable () async -> Track?, report: @Sendable (LyricsNews) async -> Void) async {
+        saveWaiting()
         playing = trackID
         play += 1
         let play = play
@@ -149,16 +166,23 @@ public actor LyricsService {
         switch answer.content {
         case .notFound, .notSynced:
             return isDue ? nil : (answer, false)
-        case .found(let lyrics):
+        case .found where isCorrected(song) && song.missingChoice == nil:
             // The user has checked this version by ear.
-            return (answer, isDue && !lyrics.isUsersChoice && lyrics.shift == 0)
+            return (answer, false)
         default:
             return (answer, isDue)
         }
     }
 
+    /// Whether the user chose the version that is shown, or changed its timing.
+    private func isCorrected(_ song: SavedSong) -> Bool {
+        guard let shown = shown(in: song) else { return false }
+        return shown.isUsersChoice || corrections.songs[song.track.id]?.shifts[shown.version.fingerprint] != nil
+    }
+
     static func isDue(_ song: SavedSong, at now: Date) -> Bool {
         let days = switch song.outcome {
+        case _ where song.missingChoice != nil: 1
         case .notFound, .notSynced: [1, 7, 30][min(max(song.misses, 1), 3) - 1]
         case .found: song.doubts.contains(.linesOnly) || song.doubts.contains(.timingsDiffer) ? 30 : 180
         case .instrumental: 180
@@ -174,7 +198,9 @@ public actor LyricsService {
     private func shown(in song: SavedSong) -> (version: LyricsVersion, isUnsure: Bool, isUsersChoice: Bool)? {
         if let choice = corrections.songs[song.track.id]?.choice {
             let record = [song.preferredRecord, song.record].compactMap(\.self).first { $0.id == choice.recordID }
-            return record.flatMap { Self.version(choice.source, in: $0) }.map { ($0.version, false, true) }
+            if let version = record.flatMap({ Self.version(choice.source, in: $0) }) { return (version.version, false, true) }
+            // Has to be asked for, unless LRCLIB has just said that it is gone.
+            guard song.missingChoice == choice.recordID else { return nil }
         }
         guard song.outcome == .found, let record = song.record, let source = song.source else { return nil }
         return Self.version(source, in: record).map { ($0.version, $0.isUnsure, false) }
@@ -193,7 +219,7 @@ public actor LyricsService {
                                      shift: correction?.shifts[shown.version.fingerprint] ?? 0)
             return LyricsAnswer(content: .found(lyrics), explanation: shown.isUsersChoice ? "you chose it" : song.reasons.joined(separator: ", "))
         }
-        guard correction?.choice == nil else { return nil }
+        guard correction?.choice == nil || correction?.choice?.recordID == song.missingChoice else { return nil }
         return switch song.outcome {
         case .found: nil
         case .instrumental: LyricsAnswer(content: .instrumental)
@@ -219,22 +245,21 @@ public actor LyricsService {
         let old = song(track.id)
 
         // The user's choice is known, but its record is gone, for example after "Clear Saved Lyrics".
+        var missingChoice: Int?
         if let choice = corrections.songs[track.id]?.choice {
             if let record = try await web.record(id: choice.recordID, isNeeded: isNeeded), Self.version(choice.source, in: record) != nil {
                 var song = old ?? SavedSong(track: track, checkedAt: now(), outcome: .found)
                 song.preferredRecord = record
-                save(song)
-                return song
+                song.missingChoice = nil
+                return keep(song)
             }
-            corrections.songs[track.id]?.choice = nil
-            saveCorrections()
+            // It may come back, so the choice is not forgotten.
+            missingChoice = choice.recordID
         }
 
         let picker = picker(for: track)
         if picker.isInstrumentalByTitle {
-            let song = SavedSong(track: track, checkedAt: now(), outcome: .instrumental)
-            save(song)
-            return song
+            return keep(SavedSong(track: track, checkedAt: now(), outcome: .instrumental, missingChoice: missingChoice))
         }
         let exact: LyricsRecord?
         if let kept = unfinished[track.id] {
@@ -250,9 +275,35 @@ public actor LyricsService {
         unfinished[track.id] = nil
         if old?.outcome == .found, let record = old?.record { records.append(record) }
 
-        let song = Self.song(track, from: picker.pick(from: Self.distinct(records)), after: old, at: now())
-        save(song)
-        return song
+        var song = Self.song(track, from: picker.pick(from: Self.distinct(records)), after: old, at: now())
+        song.missingChoice = missingChoice
+        return keep(song)
+    }
+
+    /// Saves a new answer. Not yet if other lyrics are on the shelf right now.
+    private func keep(_ new: SavedSong) -> SavedSong {
+        let isOther = song(new.track.id).flatMap { shown(in: $0) }.map { $0.version != shown(in: new)?.version } ?? false
+        waiting.append(new)
+        if !isOther || playing != new.track.id { saveWaiting() }
+        return new
+    }
+
+    /// The user may have corrected the old lyrics meanwhile. Then those stay, and count as checked.
+    private func saveWaiting() {
+        for var new in waiting {
+            if let old = song(new.track.id) {
+                if isCorrected(old), shown(in: new)?.isUsersChoice != true {
+                    let answer = new
+                    new = old
+                    new.checkedAt = answer.checkedAt
+                    new.missingChoice = answer.missingChoice
+                } else if new.preferredRecord == nil {
+                    new.preferredRecord = old.preferredRecord
+                }
+            }
+            save(new)
+        }
+        waiting = []
     }
 
     private func picker(for track: Track) -> RecordPicker {
@@ -303,7 +354,7 @@ public actor LyricsService {
             unsaved[song.track.id] = nil
         } catch {
             unsaved[song.track.id] = song
-            onProblem("lyrics could not be saved")
+            onStorage(.lyricsNotSaved)
         }
     }
 
@@ -345,6 +396,7 @@ public actor LyricsService {
 
         var changed = song
         changed.preferredRecord = offer.record
+        changed.missingChoice = nil
         save(changed)
         return answer(from: changed)
     }
@@ -386,8 +438,16 @@ public actor LyricsService {
     private func saveCorrections() {
         do {
             try store.save(corrections)
+            if savingAgain != nil { onStorage(.correctionsSaved) }
+            savingAgain?.cancel()
+            savingAgain = nil
         } catch {
-            onProblem("corrections could not be saved")
+            if savingAgain == nil { onStorage(.correctionsNotSaved) }
+            savingAgain?.cancel()
+            savingAgain = Task {
+                try? await Task.sleep(for: pace.savesAgainAfter)
+                if !Task.isCancelled { saveCorrections() }
+            }
         }
     }
 
@@ -401,6 +461,7 @@ public actor LyricsService {
         try store.deleteSongs()
         unfinished = [:]
         latestSearch = nil
+        waiting = []
         // The song that is playing stays on screen, so its menu has to go on working. It is not written again.
         unsaved = current.map { [$0.track.id: $0] } ?? [:]
         if alsoCorrections {

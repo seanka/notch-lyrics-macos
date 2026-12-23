@@ -14,8 +14,12 @@ indirect enum BlockYAML: Equatable {
 }
 
 private struct Reader {
+    /// Real documents have three levels. Without a limit, a document made to do harm could crash the app.
+    private static let mostLevels = 50
+
     private var lines: [Substring]
     private var next = 0
+    private var level = 0
 
     init(_ source: String) {
         let body = source.first == "\u{FEFF}" ? source.dropFirst() : source[...]
@@ -82,6 +86,9 @@ private struct Reader {
     /// The value of a key with nothing after the colon: a list, a mapping, or empty text.
     private mutating func nested(keyIndent: Int) throws(LyricsfileError) -> BlockYAML {
         guard let line = peek() else { return .text("") }
+        guard level < Self.mostLevels else { throw unrecognised() }
+        level += 1
+        defer { level -= 1 }
         let indent = Self.indent(of: line)
         // YAML lets a list sit at the same indent as its key.
         if indent >= keyIndent, line.dropFirst(indent).hasPrefix("- ") { return try list(indent: indent) }

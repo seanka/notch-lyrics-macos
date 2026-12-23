@@ -46,6 +46,10 @@ public struct PhraseSplitter {
         let words = line.sungWords()
         guard width > maxWidth else { return [Phrase(text: line.text, start: line.start, words: words)] }
 
+        let whole = Phrase(text: line.text, start: line.start, scale: maxWidth / width, words: words)
+        // Not even the smallest text would do, and trying it for a very long line takes seconds.
+        guard width <= Double(Self.mostPhrases) * maxWidth / smallestScale else { return [whole] }
+
         let places = places(in: line, until: until)
         let sizes = Self.scales.filter { $0 > smallestScale } + [smallestScale]
         // Smaller text first, and faster phrases only when that is not enough.
@@ -64,7 +68,7 @@ public struct PhraseSplitter {
                 }
             }
         }
-        return [Phrase(text: line.text, start: line.start, scale: maxWidth / width, words: words)]
+        return [whole]
     }
 
     // MARK: Where a line may be cut

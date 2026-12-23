@@ -3,7 +3,6 @@ public struct Lyricsfile: Equatable, Sendable {
     public var title: String?
     public var artist: String?
     public var album: String?
-    public var language: String?
     public var durationMS: Int?
     public var isInstrumental: Bool
     public var lyrics: SyncedLyrics
@@ -31,7 +30,6 @@ public enum LyricsfileParser {
             title: try metadata.text("title"),
             artist: try metadata.text("artist"),
             album: try metadata.text("album"),
-            language: try metadata.text("language"),
             durationMS: try metadata.integer("duration_ms"),
             isInstrumental: try metadata.text("instrumental") == "true",
             lyrics: SyncedLyrics(timing: hasWords ? .words : .lines, unordered: lines)

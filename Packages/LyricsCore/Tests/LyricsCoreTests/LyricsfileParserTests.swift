@@ -132,4 +132,11 @@ struct LyricsfileParserTests {
         #expect(throws: LyricsfileError.self) { try LyricsfileParser.parse("<html>busy</html>") }
         #expect(throws: LyricsfileError.self) { try LyricsfileParser.parse("") }
     }
+
+    /// A document made to do harm. Without a limit it crashes the app every time the song plays.
+    @Test(arguments: [100, 5000])
+    func aDocumentWithTooManyLevelsIsRejected(levels: Int) {
+        let nested = (1...levels).map { String(repeating: " ", count: $0) + "a:" }.joined(separator: "\n")
+        #expect(throws: LyricsfileError.self) { try LyricsfileParser.parse("version: '1.0'\nmetadata:\n\(nested)\nlines: []\n") }
+    }
 }

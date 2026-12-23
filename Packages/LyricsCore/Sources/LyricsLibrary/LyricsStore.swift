@@ -31,6 +31,8 @@ public struct SavedSong: Codable, Equatable, Sendable {
     public var rejected: [Rejected] = []
     /// The user's choice, if it is another record than the app's.
     public var preferredRecord: LyricsRecord?
+    /// The ID of the user's choice, if LRCLIB did not have it when last asked. The app's own choice is shown until it does.
+    public var missingChoice: Int?
 }
 
 /// What the user corrected. Kept apart from the lyrics, so that no update can touch it.

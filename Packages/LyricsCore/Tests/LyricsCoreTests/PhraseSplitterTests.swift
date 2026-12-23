@@ -13,6 +13,14 @@ struct PhraseSplitterTests {
         #expect(splitter.split(line("Seven little lamps"), until: 10.2) == [Phrase(text: "Seven little lamps", start: 10)])
     }
 
+    @Test func aLineThatCannotFitIsNotMeasuredAgainAndAgain() {
+        var measured = 0
+        let splitter = PhraseSplitter(maxWidth: 200) { measured += 1; return Double($0.count) * 10 }
+        let text = String(repeating: "la ", count: 300) + "la"
+        #expect(splitter.split(line(text), until: 100) == [Phrase(text: text, start: 10, scale: 200 / 9020)])
+        #expect(measured == 1)
+    }
+
     @Test func longLineBecomesTwoPhrases() {
         let phrases = splitter.split(line("Paper boats along the copper river", to: 14_000), until: 14)
         #expect(phrases.map(\.text) == ["Paper boats along", "the copper river"])

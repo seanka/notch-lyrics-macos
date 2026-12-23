@@ -34,11 +34,17 @@ struct LRCParserTests {
         ])
     }
 
-    @Test func linesOnOneTimeStampStayTogetherInFileOrder() {
+    @Test func ofLinesOnOneTimeStampTheFirstIsKept() {
         let lyrics = LRCParser.parse("[00:05.00] original words\n[00:05.00] translated words\n[00:05.00] original words\n[00:09.00] next")
         #expect(lyrics.lines.count == 2)
         #expect(lyrics.lines[0].text == "original words")
-        #expect(lyrics.lines[0].otherTexts == ["translated words"])
+    }
+
+    @Test func whatIsTooLongToBeALyricIsLeftOut() {
+        let long = String(repeating: "la ", count: 400)
+        #expect(LRCParser.parse("[00:01.00] a\n[00:02.00] \(long)\n[00:03.00] b").lines.map(\.text) == ["a", "b"])
+        let many = (0..<5000).map { "[\($0 / 60):\($0 % 60 < 10 ? "0" : "")\($0 % 60).00] la" }.joined(separator: "\n")
+        #expect(LRCParser.parse(many).lines.count <= 2000)
     }
 
     @Test func positiveOffsetMovesLyricsEarlier() {

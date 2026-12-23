@@ -31,7 +31,7 @@ final class FakeWeb: @unchecked Sendable {
     var headers: [[String: String]] { lock.withLock { _headers } }
 
     func web(pause: Duration = .milliseconds(1)) -> LRCLIB {
-        LRCLIB(pause: pause) { request in try await self.answer(request) }
+        LRCLIB(version: "1.2", pause: pause) { request in try await self.answer(request) }
     }
 
     private func answer(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
@@ -107,6 +107,13 @@ final class Bench: Sendable {
 
     @discardableResult
     func play(_ track: Track) async -> [LyricsNews] { await Self.play(track, on: service) }
+}
+
+final class Locked<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value: Value
+    init(_ value: Value) { self.value = value }
+    func with<Result>(_ work: (inout Value) -> Result) -> Result { lock.withLock { work(&value) } }
 }
 
 final class Reports: @unchecked Sendable {

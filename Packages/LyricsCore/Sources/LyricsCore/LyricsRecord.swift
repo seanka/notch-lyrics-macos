@@ -7,13 +7,12 @@ public struct LyricsRecord: Codable, Equatable, Sendable, Identifiable {
     /// In seconds.
     public var duration: Double?
     public var instrumental: Bool?
-    public var hasWordSync: Bool?
     public var plainLyrics: String?
     public var syncedLyrics: String?
     public var lyricsfile: String?
 
     public init(id: Int, trackName: String?, artistName: String?, albumName: String?, duration: Double?,
-                instrumental: Bool? = false, hasWordSync: Bool? = nil, plainLyrics: String? = nil,
+                instrumental: Bool? = false, plainLyrics: String? = nil,
                 syncedLyrics: String? = nil, lyricsfile: String? = nil) {
         self.id = id
         self.trackName = trackName
@@ -21,10 +20,24 @@ public struct LyricsRecord: Codable, Equatable, Sendable, Identifiable {
         self.albumName = albumName
         self.duration = duration
         self.instrumental = instrumental
-        self.hasWordSync = hasWordSync
         self.plainLyrics = plainLyrics
         self.syncedLyrics = syncedLyrics
         self.lyricsfile = lyricsfile
+    }
+
+    /// Only the ID has to be there. If LRCLIB changes or damages another field, the rest can still be used.
+    public init(from decoder: any Decoder) throws {
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        func read<Value: Decodable>(_ key: CodingKeys) -> Value? { try? fields.decode(Value.self, forKey: key) }
+        id = try fields.decode(Int.self, forKey: .id)
+        trackName = read(.trackName)
+        artistName = read(.artistName)
+        albumName = read(.albumName)
+        duration = read(.duration)
+        instrumental = read(.instrumental)
+        plainLyrics = read(.plainLyrics)
+        syncedLyrics = read(.syncedLyrics)
+        lyricsfile = read(.lyricsfile)
     }
 }
 
