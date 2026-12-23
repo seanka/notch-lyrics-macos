@@ -1,6 +1,6 @@
 # Song title and artist: results
 
-23 December 2026. **Built as version 0.7, on the branch `claude/song-title-8cd5bf`. It is not installed yet.** Version 0.6 stays in Applications until you say otherwise.
+23 December 2026. **Built as version 0.7, on the branch `claude/song-title-8cd5bf`.** You had it installed the same day at 15:20, with the switch off.
 
 ![On the left a line being sung, on the right a break](song-title.png)
 
@@ -35,7 +35,8 @@ What it costs:
 | Japanese, Thai, Arabic, Hebrew, emoji, no artist, three text sizes, Reduce Motion, Increase Contrast | Tests, and I looked at pictures of each |
 | The pointer, with the small shelf | It fades when the pointer is on the title or 5 pt below it, not when the pointer is where only the big shelf would be |
 | Event log | Holds no titles and no artists |
-| Signed build | Works, with the same signature as the installed version, so macOS should keep the Spotify permission. Built only to check, not installed. |
+| Signed build | Works, with the same signature as the installed version, so macOS should keep the Spotify permission |
+| Installation, 15:20 | Version 0.7 is in Applications, the signature is valid, and your settings are the same as before. The app was closed before I started, and I did not open it. So I have not seen it start. |
 
 I broke 26 rules on purpose, one at a time. Four went unnoticed at first, because two safety nets covered the same case. I removed the spare ones. Now the tests notice every rule that is left.
 
@@ -58,4 +59,4 @@ In breaks it is more, because the app now watches the pointer there too. These n
 
 - The title comes with the lyrics, not from a separate question to Spotify. So the two cannot belong to different songs, and no title is shown while the app is still looking for lyrics.
 - The event log counts how often the lyrics open and close, as before. It does not count the small shelf.
-- The way back is the switch. Version 0.6 is on the branch `claude/milestone-5-4374de`.
+- The way back is the switch. Version 0.6 is on the branch `claude/milestone-5-4374de`. Installing from there would bring it back.

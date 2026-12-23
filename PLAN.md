@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.6 is in Applications, since 14:13 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Version 0.7, with the song title and the artist, is built but **not installed**. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md), [song title](docs/song-title-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.7 is in Applications, since 15:20 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Version 0.7 adds the song title and the artist, off until you turn them on. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md), [song title](docs/song-title-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -373,7 +373,7 @@ Done when each of these is ticked. Details are in [docs/milestone-3-results.md](
 
 ### Milestone 4: live with it
 
-Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. At 14:13 version 0.6 followed, and the app was closed for about 7 seconds. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
+Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. At 14:13 version 0.6 followed, and the app was closed for about 7 seconds. At 15:20 you had version 0.7 installed. The app was already closed then, since 14:47 at the latest. Why is still open: a crash would count, quitting it yourself would not. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
 
 Done when:
 
@@ -456,7 +456,7 @@ You asked for this on 23 December. Details are in [docs/song-title-results.md](d
 - [x] The title never belongs to another song than the lyrics. **Yes, in automatic tests, also after quick skips. Not yet with the real Spotify.**
 - [x] Long titles, other scripts, a missing artist, Reduce Motion and Increase Contrast. **Yes, in automatic tests, and I looked at pictures of each.**
 - [ ] The app stays within 0.5% on average with the title on. **In a short test with an invented song, yes: 0.25% in lines and 0.17% in breaks. Not measured in the real app.**
-- [ ] It is installed. **No. You decide, because the app has to be closed for it.**
+- [x] It is installed. **Yes, version 0.7 since 23 December, 15:20, with the switch off.**
 - [ ] It is what you meant, and you want to keep it on. **Only you can tell.**
 
 No other extra is started.
