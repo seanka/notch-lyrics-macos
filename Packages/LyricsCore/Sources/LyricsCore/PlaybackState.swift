@@ -77,7 +77,8 @@ public struct PlaybackState: Equatable, Sendable {
         if clock.needsReading { return quickReadings < 5 ? 0.06 : 0.25 }
         if link == .notAskedYet || link == .denied { return 2 }
         if lastFailure != nil || mayHaveStopped { return 0.5 }
-        return notBefore < settlesUntil ? 0.25 : 1
+        // While Spotify buffers, the song can go on at any moment.
+        return clock.isStalled || notBefore < settlesUntil ? 0.25 : 1
     }
 
     // MARK: Events

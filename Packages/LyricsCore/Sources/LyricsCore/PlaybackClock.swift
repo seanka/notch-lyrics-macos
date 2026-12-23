@@ -174,8 +174,15 @@ public struct PlaybackClock: Equatable, Sendable {
         }
 
         if let suspect {
-            let expected = suspect.position + (reading.takenAt - suspect.time)
-            if abs(reading.position - expected) < settings.confirmWithin {
+            let elapsed = reading.takenAt - suspect.time
+            if reading.position - suspect.position < elapsed / 2, abs(reading.position - suspect.position) < settings.stallMovement {
+                // It says "playing" but stands still. Taken for a seek, it would be one again a moment later, and so on.
+                isStalled = true
+                self.suspect = nil
+                anchor = Anchor(position: reading.position, time: reading.takenAt)
+                return .stalled
+            }
+            if abs(reading.position - (suspect.position + elapsed)) < settings.confirmWithin {
                 reanchor(to: reading)
                 return .seeked(difference)
             }

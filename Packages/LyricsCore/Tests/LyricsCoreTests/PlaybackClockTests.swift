@@ -111,6 +111,27 @@ struct PlaybackClockTests {
         expect(clock.position(at: 104), near: 11.7)
     }
 
+    /// Standing still looks like a seek backwards at first, and must not be taken for one over and over.
+    @Test func bufferingIsNotMistakenForASeek() {
+        var clock = playing()
+        clock.apply(reading(11, at: 101))
+        guard case .suspectedSeek = clock.apply(reading(11.3, at: 102)) else { Issue.record("expected doubt"); return }
+        #expect(clock.apply(reading(11.3, at: 102.06)) == .stalled)
+        expect(clock.position(at: 104), near: 11.3)
+        #expect(clock.apply(reading(11.3, at: 102.31)) == .stalled)
+        #expect(clock.apply(reading(11.5, at: 102.56)) == .resumed)
+        expect(clock.position(at: 103.56), near: 12.5)
+    }
+
+    /// Even if the second reading comes very soon after the first.
+    @Test(arguments: [0.02, 0.06, 0.3]) func aRealSeekIsNotMistakenForBuffering(after wait: Double) {
+        for target in [2.0, 60] {
+            var clock = playing()
+            guard case .suspectedSeek = clock.apply(reading(target, at: 101)) else { Issue.record("expected doubt"); return }
+            guard case .seeked = clock.apply(reading(target + wait + 0.004, at: 101 + wait)) else { Issue.record("expected seek"); return }
+        }
+    }
+
     @Test func quickReadingsAreNotMistakenForBuffering() {
         var clock = playing()
         for step in 1...20 {
