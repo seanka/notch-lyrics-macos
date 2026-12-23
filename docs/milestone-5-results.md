@@ -4,6 +4,8 @@
 
 You started this before stop or go. If the answer on 30 December is stop, it may be thrown away. No other extra is started.
 
+**Added later that day:** Earlier and Later move the lyrics at once. That is version 0.6, described [at the end](#earlier-and-later-version-06). It is built, but **not installed**. Everything up to there is about version 0.5.
+
 ## What it does
 
 - In the current line, words that are not sung yet are 72% white. Each fades to full white in 0.18 s, at the moment it is sung. The next line stays as it was.
@@ -98,3 +100,47 @@ While Spotify buffers, the app took the stand-still for a small seek, again and 
 - After a correction under 0.25 s, a word that is lit stays lit. The light waits instead of going back.
 - Version 0.5 is on this branch only. Installing from the branch of milestone 4 would bring back version 0.4. That is also the way back, if you want it: quit the app, then run `scripts/install-app.sh` there.
 - The preview window and the measuring programs are not in the repository.
+
+## Earlier and Later, version 0.6
+
+You asked for this because the buttons seemed to do nothing. They did move the lyrics, but only by 0.05 or 0.1 s, and the menu closed after every press. A small step was also hidden by the light, because a lit word never went dim again.
+
+I understood your request like this: a press must have an effect you can see. The lyrics move, and their speed stays the same. **If you meant something else, tell me.**
+
+### What it does now
+
+- The menu has a row for **this song** and one for **your present headphones or speakers**: Earlier, the present value, Later, and an arrow back to zero.
+- **Later** holds the lyrics back at once. Words that are not due yet go dim again, and the previous line comes back if it is still due. **Earlier** makes them jump ahead.
+- One press moves **0.25 s**. With Option held it is 0.05 s. Holding the button repeats it. Settings works the same way.
+- The menu stays open, so you can watch the lyrics while you press.
+- While paused, a press shows the lyrics again for 2 s, so you see what it did.
+- At the limit, 1 s for a sound output and 30 s for a song, the button is grey.
+- Values you saved before stay exactly as they are.
+- Keyboard: go to the row with up and down, then left, right, or 0 for zero. VoiceOver treats a row as one control that goes up and down.
+
+I kept the proposed steps. In the invented song a word lasts 0.45 s, so 0.25 s visibly changes which words are lit. Most small corrections from Spotify's position are smaller than that, and they are still joined gently.
+
+### What was checked
+
+**Tests.** 333 automatic tests pass: the 308 from before and 25 new ones. They cover a press in both directions, in the middle of a line, across lines, while paused and at the limits, with the light on and off, and that small corrections from readings behave as before. I broke 21 rules on purpose, one at a time. Three went unnoticed at first. For the small steps in the app a test was missing, so I added it. The other two showed code that was not needed, so I made it simpler. Now the tests notice every rule that is left.
+
+**The real menu**, opened by a separate program with the app's own code and an invented song, in a corner of the screen and not at the notch:
+
+| Checked | Result |
+|---|---|
+| One press, holding for 1 s, back to zero | The menu stays open. Holding gave 5 steps in the first second. |
+| Lines and light while the menu is open | They go on. Two line changes in 4 s, as the song has them. |
+| Later, just after a new line has appeared | The previous line comes back at once, fully lit. The new one returns 0.25 s later, with its words dim. |
+| Holding Later on the sound output | Stops at 1 s, and the button turns grey |
+| Up, down, left, right, 0 and Escape | Work. On other items, left and right change nothing. |
+| Opening it three times in a row | It shows the saved value each time |
+| The buttons in the Settings window | Same steps, repeat while held, stop at 1 s |
+
+**Processor use.** Opening the menu costs about 77 ms of work instead of 58 (middle of 11 openings each). Before, every press needed the menu opened again. Now one opening is enough for as many presses as you like, and holding a button for 1 s cost 44 ms, measured once. While the menu is open and nothing is pressed, the rows are not touched. A press changes only the number, and a button if it turns grey.
+
+### What I could not check
+
+- **Mouse clicks after the first opening.** macOS drops artificial clicks from the second opening of a menu on, even in a plain menu without any of the app's code. There I used the keyboard, and pressed the button from the program.
+- **The Option key in the open menu.** Artificial events cannot hold it down. One test did move by 0.05 s once, which fits with Option being held on the keyboard at that moment. The tests no longer depend on it.
+- **VoiceOver itself.** The tests check what the app tells it, not how it sounds.
+- **Spotify, your headphones, and whether it does what you meant.** With a song playing, open the menu and press Later a few times.

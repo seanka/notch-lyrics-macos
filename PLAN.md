@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.5 is in Applications, since 12:45 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed with its switch off. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.5 is in Applications, since 12:45 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed with its switch off. Version 0.6, where Earlier and Later move the lyrics at once, is built but not installed yet. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -31,6 +31,7 @@ This replaces something I suggested earlier: album art, and an island that expan
 | 4c | Very small text in fast songs, asked on 23 December | Never below 10 pt, and a shelf up to 440 pt wide instead of 400 | A few phrases change faster than every 0.9 s. Songs with long lines cover 20 pt more on each side. |
 | 4d | Whether the app saves its event log by itself, asked on 23 December | Yes | Once a minute, only on this Mac, deleted after 14 days. The menu turns it off. |
 | 4e | How words light up, chosen by eye on 23 December | Each word fades to white, with a soft contrast | Unsung words are 72% white, brighter than the next line. You turned down a stronger contrast (50%) and a light that sweeps through each word. |
+| 4f | Earlier and Later, asked for on 23 December because a press seemed to do nothing | A press must have an effect you can see | One press moves the lyrics 0.25 s, at once, also in the middle of a line and while paused. The menu stays open for it. How I understood it: the lyrics move, their speed stays the same. |
 
 ### What "better" means
 
@@ -112,6 +113,9 @@ The drawing is from before milestone 0 and shows A with one line.
 | Skip to another song | The old line disappears as soon as the app notices. Spotify announces track changes, so this is normally immediate, and about 1 s at worst. |
 | Seek within a song | The correct line, without animation, within about 1 s. Spotify does not announce seeks, so this cannot be faster without reading more often. |
 | Paused | The line stays 2 s, then the shelf closes |
+| You press Later | The lyrics are held back at once. Words that are not due yet go dim again, and the previous line comes back if it is still due. |
+| You press Earlier | The lyrics jump ahead at once, by words or to the next line |
+| You press either while paused | The same, and the shelf shows the lyrics again for 2 s |
 | Pointer comes within 8 pt, or drags something there | Fades out fully in 0.12 s, returns 0.4 s after the pointer leaves |
 | Pointer left there for 5 s | Lyrics return until the pointer moves again, by more than 2 pt |
 | Any app uses the microphone, except macOS's own speech recognition | Hidden, returns 5 s after it stops |
@@ -130,8 +134,10 @@ The drawing is from before milestone 0 and shows A with one line.
 - Status in words, for example "Hidden: microphone in use" or "No synced lyrics for this song"
 - Show or hide lyrics
 - Wrong lyrics
-- Timing: earlier or later by 0.1 s, saved per song
-- This sound output: earlier or later by 0.05 s, saved per pair of headphones or speakers
+- Move the lyrics: one row for this song and one for the present headphones or speakers, each saved on its own. A row has Earlier, the present value, Later, and an arrow back to zero.
+  - One press moves 0.25 s, or 0.05 s with Option held. Holding the button repeats it. The menu stays open.
+  - At the limit, 30 s for a song and 1 s for a sound output, the button is grey.
+  - With the keyboard: up and down to the row, then left for Earlier, right for Later, 0 for zero. VoiceOver treats a row as one control that goes up and down.
 - Text size
 - Highlight words, on or off. Off until you turn it on.
 - Look up new songs online, on or off
@@ -157,6 +163,7 @@ notch-lyrics/
     SongCheck                 makes sure a position belongs to the song it is reported for
     PlaybackClock             predicts the position between readings
     SungWord, Highlight       which words a phrase has, and how the light on them moves
+    TimingStep                how far one press of Earlier or Later goes, and where it ends
     LineSchedule              which line now, when the next change is due
     LRCParser                 line-timed lyrics
     LyricsfileParser          word-timed lyrics (LRCLIB's own format)
@@ -178,6 +185,7 @@ notch-lyrics/
     WordLight                 dims the words of the current line until they are sung
     SettingsWindow            also asks for the Spotify permission
     StatusMenu, Shortcut, LoginItem
+    TimingRow                 Earlier and Later in the menu, which stays open for them
     EventLog                  recent events in memory, added to a file once a minute
     Tests                     the app's own code, without a window, Spotify or the network
   scripts/
@@ -223,7 +231,7 @@ A break is counted from the end of singing, which is known only from word timing
 
 *Measured:* macOS reports about 170 ms of delay for your current Bluetooth output and 27 ms for the built-in speakers. We don't know whether Spotify's position already allows for it. If it does not, lyrics run about 0.14 s earlier on Bluetooth than on the speakers.
 
-Milestone 0 did not settle this, and you chose to skip the tap test. Instead, milestone 1 has an "earlier or later" setting for each sound output. It starts at zero, you adjust it by ear, and the app remembers it whenever that output is used. If you end up near the delay macOS reports, the app can fill in that value by itself for other headphones later.
+Milestone 0 did not settle this, and you chose to skip the tap test. Instead, milestone 1 has an "earlier or later" setting for each sound output. It starts at zero, you adjust it by ear, and the app remembers it whenever that output is used. Since version 0.6, a press moves the lyrics at once and exactly. Small corrections from Spotify's position are still joined gently, so that lit words do not flicker. If you end up near the delay macOS reports, the app can fill in that value by itself for other headphones later.
 
 ### Choosing lyrics
 
@@ -369,7 +377,7 @@ It gathers everything still open from milestones 1 to 4. If something looks wron
 **Today**
 
 - [ ] Turn on "Open at Login" in the menu.
-- [ ] Connect your Bluetooth headphones and press Earlier or Later under Sound until the lines fit. Write down the value: ______ s. Disconnect and reconnect once: is it still there, and did the speakers keep their own?
+- [ ] Connect your Bluetooth headphones and press Earlier or Later in their row of the menu until the lines fit. Hold Option for small steps. Write down the value: ______ s. Disconnect and reconnect once: is it still there, and did the speakers keep their own?
 
 **At work, the first days**
 
@@ -381,7 +389,7 @@ It gathers everything still open from milestones 1 to 4. If something looks wron
 **The music**
 
 - [ ] Send me 50 songs you listen to (select them in Spotify, press Command-C, paste), and listen to the 15 the app is least sure of.
-- [ ] Name five songs that Dynamic Lyrics gets wrong. Try "Wrong Lyrics" and the timing steps on one of them.
+- [ ] Name five songs that Dynamic Lyrics gets wrong. Try "Wrong Lyrics", and Earlier and Later under "This song", on one of them.
 - [ ] Listen for 2 hours in total. The app counts the movements by itself.
 
 **Once, a minute each**
@@ -416,6 +424,17 @@ Done when each of these is ticked. Details are in [docs/milestone-5-results.md](
 - [x] The app stays within 0.5% on average with the light on. **0.47% in normal playing, over 8 min 47 s. The full 10 minutes gave 0.80%, because of five new songs in a row and five timing steps in the menu. On 23 December you decided that this counts as met.**
 - [x] It is installed. **Yes, version 0.5 since 23 December, 12:45, with the switch off.**
 - [ ] You turned it on, and want to keep it on. **It is on since 23 December, and the words light up. You noticed that many of your songs have no word timing.**
+
+#### Second change: Earlier and Later move the lyrics at once
+
+You asked for this on 23 December. Before, a press moved 0.05 or 0.1 s and closed the menu, so it seemed to do nothing. Details are in [docs/milestone-5-results.md](docs/milestone-5-results.md#earlier-and-later-version-06).
+
+- [x] A press moves the lyrics at once and exactly, in both directions, also in the middle of a line, across lines and while paused. **Yes, in automatic tests, with the light on and off.**
+- [x] The menu stays open, and the lyrics go on moving meanwhile. **Yes, tried with the real menu and an invented song.**
+- [x] A button that can do nothing is grey, and there is a way back to zero. **Yes, in the menu and in Settings.**
+- [x] Values you saved before stay as they are. **Yes.**
+- [ ] It is installed.
+- [ ] It does what you meant. **Only you can tell.**
 
 No other extra is started.
 
@@ -456,7 +475,7 @@ Lyrics text never goes into the repository. Test files use real timestamps with 
 | Take Five (Dave Brubeck) | Instrumental | Hidden, menu says "Instrumental" |
 | Your five songs (not named yet) | What Dynamic Lyrics gets wrong for you | Right lyrics, or nothing with a reason |
 
-**Playback cases:** natural track change, ten quick skips, seek forward and back, a 2 s and a 2 h pause, a resume 0.3 s past the paused position, one failed reading, repeat one, buffering, sleep in the middle of a line, Spotify quitting in the middle of a line, permission removed, slow replies, and a lookup that finishes after the song has changed. For the light on the words also: a correction of up to 0.25 s, a changed delay, and each of these in the middle of a line.
+**Playback cases:** natural track change, ten quick skips, seek forward and back, a 2 s and a 2 h pause, a resume 0.3 s past the paused position, one failed reading, repeat one, buffering, sleep in the middle of a line, Spotify quitting in the middle of a line, permission removed, slow replies, and a lookup that finishes after the song has changed. For the light on the words also: a correction of up to 0.25 s, a changed delay, and each of these in the middle of a line. For Earlier and Later: a press in both directions, in the middle of a line, across lines, while paused and at the limits, with the light on and off.
 
 **The rule that must always hold:** once the app has noticed a track change, no line from the previous song is visible, whatever order events arrive in.
 
