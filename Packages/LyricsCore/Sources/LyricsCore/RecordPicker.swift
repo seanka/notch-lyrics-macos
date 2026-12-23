@@ -87,8 +87,14 @@ public struct RecordPicker: Sendable {
         namesAreInOtherLetters = [track.title, track.artist, track.album].contains { Letters.shareOfOther(in: $0) > 0 }
     }
 
+    /// The same for every way of writing the artist's name.
+    public static func artistKey(of track: Track) -> String { ArtistMatch.key(track.artist[...]) }
+
     /// The title for a search, without endings such as "Remastered 2011".
     public var searchTitle: String { title.searchText }
+
+    /// People file the sung words under such titles too, so the title counts for more than any record.
+    public var isInstrumentalByTitle: Bool { !Set(["instrumental", "instrumentals"]).isDisjoint(with: title.versionWords) }
 
     private var length: Double { Double(track.durationMS) / 1000 }
 
@@ -349,6 +355,19 @@ extension RecordPicker.Rejection {
         case .tooFewLines(let count): "only \(count) line\(count == 1 ? "" : "s")"
         case .goesOnAfterTheSong(let by): "goes on for \(seconds(by)) after the song ends"
         case .instrumental: "other records say this is an instrumental"
+        }
+    }
+}
+
+extension RecordPicker.Rejection {
+    /// Without the details, for counting.
+    public var kind: String {
+        switch self {
+        case .otherVersion: "another version"
+        case .otherLength, .closerOneExists: "another length"
+        case .tooFewLines: "too few lines"
+        case .goesOnAfterTheSong: "longer than the song"
+        case .otherTitle, .otherArtist, .noLength, .noTimes, .noLyrics, .instrumental: text
         }
     }
 }

@@ -84,7 +84,7 @@ enum ArtistMatch {
         return names
     }
 
-    private static func key(_ name: Substring) -> String {
+    static func key(_ name: Substring) -> String {
         let words = NameKey.words(in: String(name))
         guard words.count > 1, words[0] == "the" else { return NameKey.of(String(name)) }
         return words.dropFirst().joined()
