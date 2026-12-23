@@ -60,6 +60,14 @@ nonisolated final class Locked<Value>: @unchecked Sendable {
     func with<Result>(_ work: (inout Value) -> Result) -> Result { lock.withLock { work(&value) } }
 }
 
+extension UserDefaults {
+    /// Settings for one test, which go with its folder. By their path, because a store with only a name leaves a file in
+    /// the user's Library.
+    static func empty(in folder: URL) -> UserDefaults {
+        UserDefaults(suiteName: folder.appending(path: "settings").path(percentEncoded: false))!
+    }
+}
+
 /// The app's engine with everything around it replaced. Nothing is drawn on the screen.
 final class Stage {
     static let layout = IslandLayout(notch: CGSize(width: 220, height: 38), centre: 900, screenTop: 1169, textSize: 14)
@@ -67,6 +75,8 @@ final class Stage {
     let spotify = FakeSpotify()
     let centers = SystemWatcher.Centers(workspace: NotificationCenter(), everywhere: NotificationCenter(), app: NotificationCenter())
     let engine: Engine
+    /// Of this stage alone, and empty at first.
+    let preferences: Preferences
     /// Nil while there is no screen with a notch.
     var layout: IslandLayout? {
         get { notch.with(\.self) }
@@ -87,6 +97,8 @@ final class Stage {
 
     /// `withWords` is for lyrics with a time for every word.
     init(withWords: Bool = false, drawsAtNotch: Bool = true, isLocked: @escaping @MainActor () -> Bool = { false }) {
+        preferences = Preferences(store: .empty(in: folder))
+        preferences.drawsAtNotch = drawsAtNotch
         let notch = Locked<IslandLayout?>(Self.layout), asked = Locked(DisplayOptions()), spotify = spotify
         self.notch = notch
         self.asked = asked
@@ -98,8 +110,8 @@ final class Stage {
             return (isSearch ? Data("[]".utf8) : withWords ? Self.recordWithWords : Self.record(for: title),
                     HTTPURLResponse(url: request.url!, statusCode: status, httpVersion: nil, headerFields: nil)!)
         }
-        engine = Engine(log: EventLog(folder: folder.appending(path: "logs"), writesByItself: true, writesAfter: 0.3),
-                        store: LyricsStore(folder: folder), web: web, drawsAtNotch: drawsAtNotch, makePanel: { _ in nil }, findPointer: { .zero },
+        engine = Engine(preferences: preferences, log: EventLog(folder: folder.appending(path: "logs"), writesByItself: true, writesAfter: 0.3),
+                        store: LyricsStore(folder: folder), web: web, makePanel: { _ in nil }, findPointer: { .zero },
                         spotify: { SpotifyWatcher(log: $0, reader: spotify, find: { 1 }) },
                         system: SystemWatcher(centers: centers, isLocked: isLocked),
                         findNotch: { size in

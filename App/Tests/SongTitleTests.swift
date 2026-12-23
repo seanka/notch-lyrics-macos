@@ -227,13 +227,12 @@ struct TitleRowTests {
     }
 }
 
-/// The switch and the whole engine, by the real clock. One after the other, because the setting is shared.
-@Suite(.serialized) final class TitleSettingTests {
+/// The switch and the whole engine, by the real clock.
+struct TitleSettingTests {
     private let stage: Stage
     private let canvas: Canvas
 
     init() {
-        UserDefaults.standard.removeObject(forKey: "showsTitle")
         stage = Stage()
         canvas = Canvas(stage.engine.view)
         stage.spotify.name(Stage.songWithBreak, for: "spotify:track:tide")
@@ -241,8 +240,6 @@ struct TitleRowTests {
         stage.spotify.name("Second Lamp (feat. Tide)", for: "spotify:track:b")
         stage.spotify.name("Third Lamp", for: "spotify:track:c")
     }
-
-    isolated deinit { UserDefaults.standard.removeObject(forKey: "showsTitle") }
 
     private var view: IslandView { stage.engine.view }
     private var shownTitle: String? { view.titleRow?.title.title }
@@ -260,18 +257,17 @@ struct TitleRowTests {
 
         let phrases = stage.engine.state.lyrics, width = view.picture.width
         stage.engine.setShowsTitle(true)
-        #expect(Preferences.showsTitle)
+        #expect(stage.preferences.showsTitle)
         #expect(shownTitle == "Quiet Lamp" && view.titleRow?.title.artist == "Lamp" && view.size.drop == 59)
         // The same phrases in the same width.
         #expect(stage.engine.state.lyrics == phrases && view.picture.width == width)
         #expect(await stage.always(for: 1) { stage.isRight() })
 
         stage.engine.setShowsTitle(false)
-        #expect(view.titleRow == nil && view.size.drop == 48 && !Preferences.showsTitle)
+        #expect(view.titleRow == nil && view.size.drop == 48 && !stage.preferences.showsTitle)
     }
 
     @Test func itFollowsTheTextSizeAndANewScreen() async {
-        defer { stage.engine.setTextSize(.small) }
         stage.engine.setShowsTitle(true)
         #expect(await stage.open())
         stage.engine.setTextSize(.large)

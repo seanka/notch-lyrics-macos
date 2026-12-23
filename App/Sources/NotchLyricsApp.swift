@@ -22,7 +22,7 @@ final class NotchLyricsApp: NSObject, NSApplicationDelegate {
         menu.openSettings = { settings.show() }
         menu.show()
         self.menu = menu
-        if !Preferences.drawsAtNotch { settings.show() }
+        if !engine.drawsAtNotch { settings.show() }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -50,12 +50,20 @@ struct SettingsWindowTests {
         window.close()
     }
 
+    /// Tests run at the same time. With shared settings, some of them failed now and then.
+    @Test func noTestSeesTheSettingsOfAnother() {
+        let other = Stage()
+        stage.engine.setHighlightsWords(true)
+        stage.engine.setTextSize(.large)
+        #expect(!other.preferences.highlightsWords && other.preferences.textSize == .small)
+        #expect(!Stage().engine.highlightsWords)
+    }
+
     @Test func theEventLogCanBeTurnedOffAndOn() {
-        defer { Preferences.savesLog = true }
         stage.engine.setSavesLog(false)
-        #expect(!stage.engine.log.writesByItself && !Preferences.savesLog)
+        #expect(!stage.engine.log.writesByItself && !stage.preferences.savesLog)
         stage.engine.setSavesLog(true)
-        #expect(stage.engine.log.writesByItself && Preferences.savesLog)
+        #expect(stage.engine.log.writesByItself && stage.preferences.savesLog)
     }
 
     /// The switch says "off", so nothing about the user's music may leave the Mac.
@@ -68,7 +76,6 @@ struct SettingsWindowTests {
         #expect(stage.spotify.questions <= 2, "and Spotify is asked less often")
 
         stage.engine.setDrawsAtNotch(true)
-        defer { Preferences.drawsAtNotch = false }
         #expect(await stage.until(5) { stage.isRight() })
         #expect(stage.requests.with(\.self) > 0)
 

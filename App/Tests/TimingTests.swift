@@ -110,16 +110,14 @@ struct TimingRowTests {
     }
 }
 
-/// Earlier and Later with the whole engine and its menu, by the real clock. One after the other, because settings are shared.
-@Suite(.serialized) struct TimingTests {
+/// Earlier and Later with the whole engine and its menu, by the real clock.
+struct TimingTests {
     private let stage: Stage
     private let canvas: Canvas
     private let menu: StatusMenu
     private let list = NSMenu()
 
     init() {
-        UserDefaults.standard.removeObject(forKey: "highlightsWords")
-        UserDefaults.standard.removeObject(forKey: "delays")
         stage = Stage(withWords: true)
         canvas = Canvas(stage.engine.view)
         menu = StatusMenu(engine: stage.engine)

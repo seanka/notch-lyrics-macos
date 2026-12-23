@@ -32,7 +32,7 @@ final class EventLog {
     /// Not the main thread, because a line may be due while the disk is busy.
     private let queue = DispatchQueue(label: "event-log", qos: .utility)
 
-    init(folder: URL = defaultFolder, writesByItself: Bool = Preferences.savesLog, writesAfter: Double = 60) {
+    init(folder: URL = defaultFolder, writesByItself: Bool = Preferences().savesLog, writesAfter: Double = 60) {
         self.folder = folder
         self.writesByItself = writesByItself
         self.writesAfter = writesAfter

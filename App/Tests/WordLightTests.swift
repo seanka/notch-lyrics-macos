@@ -237,14 +237,12 @@ struct WordLightTests {
     }
 }
 
-/// The switch and the whole engine, by the real clock. One after the other, because the setting is shared.
-@Suite(.serialized) struct HighlightSettingTests {
+/// The switch and the whole engine, by the real clock.
+struct HighlightSettingTests {
     private let stage: Stage
     private let canvas: Canvas
 
     init() {
-        // Before the engine reads it.
-        UserDefaults.standard.removeObject(forKey: "highlightsWords")
         stage = Stage(withWords: true)
         canvas = Canvas(stage.engine.view)
     }
@@ -277,10 +275,10 @@ struct WordLightTests {
         #expect(await stage.open())
         #expect(await stage.always(for: 0.5) { LightMeter(stage.engine.view) == nil && stage.engine.view.picture.time == nil })
         stage.engine.setHighlightsWords(true)
-        #expect(Preferences.highlightsWords)
+        #expect(stage.preferences.highlightsWords)
         #expect(await stage.until(3) { isRight() })
         stage.engine.setHighlightsWords(false)
-        #expect(LightMeter(stage.engine.view) == nil && !Preferences.highlightsWords)
+        #expect(LightMeter(stage.engine.view) == nil && !stage.preferences.highlightsWords)
     }
 
     @Test func theLightFollowsTheSongFromLineToLine() async {

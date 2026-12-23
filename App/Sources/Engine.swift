@@ -25,14 +25,14 @@ final class Engine {
     /// Why these lyrics, or why none.
     @ObservationIgnored private(set) var explanation: String?
     @ObservationIgnored private(set) var wrongLyrics = WrongLyrics.ready
-    private(set) var looksUpOnline = Preferences.looksUpOnline
-    private(set) var textSize = Preferences.textSize
-    private(set) var highlightsWords = Preferences.highlightsWords
-    private(set) var showsTitle = Preferences.showsTitle
+    private(set) var looksUpOnline: Bool
+    private(set) var textSize: Preferences.TextSize
+    private(set) var highlightsWords: Bool
+    private(set) var showsTitle: Bool
     /// While this is off, nothing is looked up.
     private(set) var drawsAtNotch: Bool
     private(set) var hasNotch = false
-    private(set) var shortcut = Preferences.shortcut
+    private(set) var shortcut: Shortcut?
     private(set) var shortcutIsTaken = false
     /// What is wrong with the file that holds the user's corrections, if anything.
     @ObservationIgnored private(set) var correctionsProblem: StorageNews?
@@ -46,6 +46,7 @@ final class Engine {
     }
 
     let log: EventLog
+    @ObservationIgnored private let preferences: Preferences
     @ObservationIgnored let view: IslandView
     @ObservationIgnored private let spotify: SpotifyWatcher
     @ObservationIgnored private let system: SystemWatcher
@@ -84,28 +85,34 @@ final class Engine {
     /// Seconds between two readings of Spotify while nothing is drawn. Only the settings need them then.
     private static let slowPause = 4.0
 
-    /// Tests replace whatever would reach the network, Spotify, the user's files, the screen or the rest of the Mac.
-    init(log: EventLog = EventLog(), store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(version: AppVersion.number),
-         drawsAtNotch: Bool = Preferences.drawsAtNotch, makePanel: @escaping (IslandView) -> IslandPanel? = { IslandPanel(view: $0) },
+    /// Tests replace whatever would reach the network, Spotify, the user's files and settings, the screen or the rest of the Mac.
+    init(preferences: Preferences = Preferences(), log: EventLog = EventLog(), store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder),
+         web: LRCLIB = LRCLIB(version: AppVersion.number), makePanel: @escaping (IslandView) -> IslandPanel? = { IslandPanel(view: $0) },
          findPointer: @escaping () -> CGPoint = { NSEvent.mouseLocation },
          spotify: (EventLog) -> SpotifyWatcher = { SpotifyWatcher(log: $0) }, system: SystemWatcher = SystemWatcher(),
          findNotch: @escaping (Double) -> IslandLayout? = { IslandLayout.current(textSize: $0) },
          readOptions: @escaping () -> DisplayOptions = { .current }) {
+        self.preferences = preferences
+        looksUpOnline = preferences.looksUpOnline
+        textSize = preferences.textSize
+        highlightsWords = preferences.highlightsWords
+        showsTitle = preferences.showsTitle
+        drawsAtNotch = preferences.drawsAtNotch
+        shortcut = preferences.shortcut
         self.log = log
         let (storage, storageNews) = AsyncStream.makeStream(of: StorageNews.self)
         service = LyricsService(store: store, web: web, onStorage: { storageNews.yield($0) })
         self.storage = storage
-        self.drawsAtNotch = drawsAtNotch
         self.makePanel = makePanel
         self.findPointer = findPointer
         self.spotify = spotify(log)
         self.system = system
         self.findNotch = findNotch
         self.readOptions = readOptions
-        let notch = findNotch(Preferences.textSize.points)
+        let notch = findNotch(preferences.textSize.points)
         hasNotch = notch != nil
-        var layout = notch ?? IslandLayout(notch: CGSize(width: 220, height: 38), centre: 0, screenTop: 0, textSize: Preferences.textSize.points)
-        layout.showsTitle = Preferences.showsTitle
+        var layout = notch ?? IslandLayout(notch: CGSize(width: 220, height: 38), centre: 0, screenTop: 0, textSize: preferences.textSize.points)
+        layout.showsTitle = preferences.showsTitle
         view = IslandView(layout: layout, options: readOptions())
     }
 
@@ -176,7 +183,7 @@ final class Engine {
     }
 
     func setDrawsAtNotch(_ draws: Bool) {
-        Preferences.drawsAtNotch = draws
+        preferences.drawsAtNotch = draws
         drawsAtNotch = draws
         placePanel()
         refresh()
@@ -196,7 +203,7 @@ final class Engine {
     }
 
     func setTextSize(_ size: Preferences.TextSize) {
-        Preferences.textSize = size
+        preferences.textSize = size
         textSize = size
         log.add("text size", ["points": size.rawValue])
         var layout = view.island
@@ -208,7 +215,7 @@ final class Engine {
     }
 
     func setHighlightsWords(_ highlights: Bool) {
-        Preferences.highlightsWords = highlights
+        preferences.highlightsWords = highlights
         highlightsWords = highlights
         log.add("highlight words", ["on": highlights])
         refresh()
@@ -216,7 +223,7 @@ final class Engine {
 
     /// The width stays the same, and so do the phrases. Only the height changes.
     func setShowsTitle(_ shows: Bool) {
-        Preferences.showsTitle = shows
+        preferences.showsTitle = shows
         showsTitle = shows
         log.add("song title", ["on": shows])
         var layout = view.island
@@ -233,7 +240,7 @@ final class Engine {
             return
         }
         shortcut = new
-        Preferences.shortcut = new
+        preferences.shortcut = new
     }
 
     /// Off while the user records a new one, or pressing the old one would hide the lyrics.
@@ -250,7 +257,7 @@ final class Engine {
 
     private func setDelay(_ seconds: Double) {
         guard let output, seconds != delay else { return }
-        Preferences.setDelay(seconds, for: output.id)
+        preferences.setDelay(seconds, for: output.id)
         log.add("sound setting", ["output": output.name, "delay": EventLog.rounded(seconds), "reportedMS": output.reportedDelayMS])
         state.handle(.movedByUser, at: Self.now)
         send(.delay(seconds))
@@ -325,7 +332,7 @@ final class Engine {
     // MARK: Saved lyrics
 
     func setLooksUpOnline(_ looksUp: Bool) {
-        Preferences.looksUpOnline = looksUp
+        preferences.looksUpOnline = looksUp
         looksUpOnline = looksUp
         log.add("online lookup", ["on": looksUp])
         settleLookups()
@@ -343,7 +350,7 @@ final class Engine {
     }
 
     func setSavesLog(_ saves: Bool) {
-        Preferences.savesLog = saves
+        preferences.savesLog = saves
         log.setWritesByItself(saves)
     }
 
@@ -478,7 +485,7 @@ final class Engine {
         output = new
         defer { timingChanged() }
         guard !isSameDevice else { return }
-        let delay = new.map { Preferences.delay(for: $0.id) } ?? 0
+        let delay = new.map { preferences.delay(for: $0.id) } ?? 0
         log.add("sound output", ["name": new?.name ?? "none", "delay": EventLog.rounded(delay), "reportedMS": new?.reportedDelayMS ?? 0])
         send(.delay(delay))
     }

@@ -29,7 +29,7 @@ Added later on 23 December. You asked for 1.1, 2.1, 2.3 and 3.1, for the version
 | 2.1 Lookups while off | **Done**, you asked | Nothing is looked up while the switch is off. Spotify is read every 4 s instead of every second, because the settings show its state. |
 | 2.2 A changed field at LRCLIB | **Done** | A damaged field no longer costs the whole record. |
 | 2.3 No limits | **Done**, you asked | The four limits, and at most 2,000 lines per song. |
-| 2.4 Processor in busy minutes | **Not changed** | Measure first, as suggested below. |
+| 2.4 Processor in busy minutes | **Not changed** | A second measurement with the title on gave 1.08%, and 0.43% in the quiet part ([details](song-title-results.md#processor-use)). The short bursts remain, and their cause is still open. Find it before changing the code. |
 | 3.1 Menu and settings | **Done**, you asked | Eight lines in the menu while a song plays instead of up to 17, everything else on three pages of the settings. I suggested waiting until after the week. You had 0.8 installed on the first day, so the week tests the new menu. |
 | 3.2 Shortcuts | **Done** | Names for the special keys, and Control or Option is needed. A shortcut you already have goes on working. |
 | 3.3 Other programs may look in | **Not now** | It changes the signature, and the Spotify permission depends on that. Not worth the risk during the week. Do it if others get the app. |
@@ -38,7 +38,7 @@ Added later on 23 December. You asked for 1.1, 2.1, 2.3 and 3.1, for the version
 | 5 Improvements | **Not now** | New features after your "go". |
 | 6 What to remove | **Done**, except the evidence for the week | That code goes after 30 December. |
 
-Tests now: 280 for the logic, 12 of them with the real LRCLIB, and 99 for the app. All pass. I put 13 of the old faults back into a copy, and the new tests noticed each one.
+Tests now: 280 for the logic, 12 of them with the real LRCLIB, and 104 for the app. All pass. At first, one app test failed now and then, because tests that run at the same time shared their settings. Now every test has its own. For that, the code handles your settings a little differently than the installed build of 0.8. This is the only difference between the two, and the app behaves the same. I put 13 of the old faults back into a copy, and the new tests noticed each one.
 
 ## 1. Must be fixed before 1.0.0
 
