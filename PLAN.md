@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.7 is in Applications, since 15:20 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Version 0.7 adds the song title and the artist, off until you turn them on. Version 0.8 is built and tested, but **not installed**: it fixes what the [review before 1.0.0](docs/review-1.0.md) found, and the [list of changes](CHANGELOG.md) says what is new. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md), [song title](docs/song-title-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.8 is in Applications, since 16:18 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Version 0.7 adds the song title and the artist, off until you turn them on. Version 0.8 fixes what the [review before 1.0.0](docs/review-1.0.md) found, and the [list of changes](CHANGELOG.md) says what is new. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md), [song title](docs/song-title-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -379,7 +379,7 @@ Done when each of these is ticked. Details are in [docs/milestone-3-results.md](
 
 ### Milestone 4: live with it
 
-Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. At 14:13 version 0.6 followed, and the app was closed for about 7 seconds. At 15:20 you had version 0.7 installed. The app was already closed then, since 14:47 at the latest. You quit it yourself, and the log shows a normal quit. It does not count as a crash. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
+Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. At 14:13 version 0.6 followed, and the app was closed for about 7 seconds. At 15:20 you had version 0.7 installed. The app was already closed then, since 14:47 at the latest. You quit it yourself, and the log shows a normal quit. It does not count as a crash. At 16:18 version 0.8 followed, and the app was closed for about 7 seconds. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
 
 Done when:
 
@@ -393,7 +393,7 @@ It gathers everything still open from milestones 1 to 4. If something looks wron
 
 **Today**
 
-- [ ] Turn on "Open at login": in the menu in version 0.7, in the settings from version 0.8 on.
+- [ ] Turn on "Open at login" in the settings.
 - [ ] Connect your Bluetooth headphones and press Earlier or Later in their row of the menu until the lines fit. Hold Option for small steps. Write down the value: ______ s. Disconnect and reconnect once: is it still there, and did the speakers keep their own?
 
 **At work, the first days**

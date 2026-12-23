@@ -1,6 +1,6 @@
 # Changes
 
-## 0.8 (not installed yet)
+## 0.8 (23 December 2026)
 
 - The menu holds only what you need while a song plays. Everything else is in the settings, on three pages.
 - The settings show the version of the app.

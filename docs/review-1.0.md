@@ -17,7 +17,7 @@ How sure I am is marked at each finding:
 
 ## What became of it
 
-Added later on 23 December. You asked for 1.1, 2.1, 2.3 and 3.1, for the version in the settings and for a README, and left the rest to me. Everything marked "done" is in version 0.8. **It is built and tested, but not installed.** The findings below describe version 0.7 and are unchanged.
+Added later on 23 December. You asked for 1.1, 2.1, 2.3 and 3.1, for the version in the settings and for a README, and left the rest to me. Everything marked "done" is in version 0.8. **It has been installed since 23 December, 16:18.** The findings below describe version 0.7 and are unchanged.
 
 | Finding | Decision | What was done, or why not |
 |---|---|---|
@@ -30,7 +30,7 @@ Added later on 23 December. You asked for 1.1, 2.1, 2.3 and 3.1, for the version
 | 2.2 A changed field at LRCLIB | **Done** | A damaged field no longer costs the whole record. |
 | 2.3 No limits | **Done**, you asked | The four limits, and at most 2,000 lines per song. |
 | 2.4 Processor in busy minutes | **Not changed** | Measure first, as suggested below. |
-| 3.1 Menu and settings | **Done**, you asked | Eight lines in the menu while a song plays instead of up to 17, everything else on three pages of the settings. I suggested waiting until after the week. If you install 0.8 now, the week tests the new menu. |
+| 3.1 Menu and settings | **Done**, you asked | Eight lines in the menu while a song plays instead of up to 17, everything else on three pages of the settings. I suggested waiting until after the week. You had 0.8 installed on the first day, so the week tests the new menu. |
 | 3.2 Shortcuts | **Done** | Names for the special keys, and Control or Option is needed. A shortcut you already have goes on working. |
 | 3.3 Other programs may look in | **Not now** | It changes the signature, and the Spotify permission depends on that. Not worth the risk during the week. Do it if others get the app. |
 | 3.4 Plan and app differ | **Done** for the facts | The finished milestones stay in the plan for now. Moving them is tidying, not a fault. |
