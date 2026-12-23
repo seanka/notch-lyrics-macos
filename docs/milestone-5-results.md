@@ -4,7 +4,7 @@
 
 You started this before stop or go. If the answer on 30 December is stop, it may be thrown away. No other extra is started.
 
-**Added later that day:** Earlier and Later move the lyrics at once. That is version 0.6, described [at the end](#earlier-and-later-version-06). It is built, but **not installed**. Everything up to there is about version 0.5.
+**Added later that day:** Earlier and Later move the lyrics at once. That is version 0.6, described [at the end](#earlier-and-later-version-06). You had it installed at 14:13. Everything up to there is about version 0.5.
 
 ## What it does
 
@@ -98,7 +98,7 @@ While Spotify buffers, the app took the stand-still for a small seek, again and 
 - One of the two songs with word timing you moved 0.3 s earlier. So its words came too late for you at first. The timing of the sound output may be the reason, if other songs need the same.
 - In very fast songs, words light up faster than 0.18 s apart. In Rap God that is more than half of them, so it looks more like a wave.
 - After a correction under 0.25 s, a word that is lit stays lit. The light waits instead of going back.
-- Version 0.5 is on this branch only. Installing from the branch of milestone 4 would bring back version 0.4. That is also the way back, if you want it: quit the app, then run `scripts/install-app.sh` there.
+- Versions 0.5 and 0.6 are on this branch only. Installing from the branch of milestone 4 would bring back version 0.4. That is also the way back, if you want it: quit the app, then run `scripts/install-app.sh` there.
 - The preview window and the measuring programs are not in the repository.
 
 ## Earlier and Later, version 0.6
@@ -137,6 +137,8 @@ I kept the proposed steps. In the invented song a word lasts 0.45 s, so 0.25 s v
 | The buttons in the Settings window | Same steps, repeat while held, stop at 1 s |
 
 **Processor use.** Opening the menu costs about 77 ms of work instead of 58 (middle of 11 openings each). Before, every press needed the menu opened again. Now one opening is enough for as many presses as you like, and holding a button for 1 s cost 44 ms, measured once. While the menu is open and nothing is pressed, the rows are not touched. A press changes only the number, and a button if it turns grey.
+
+**The installation**, on 23 December at 14:13. The app was quit in the normal way and was closed for about 7 seconds. Version 0.6 runs from Applications, the signature is valid, and your settings are the same as before.
 
 ### What I could not check
 

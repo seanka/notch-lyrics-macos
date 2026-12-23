@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.5 is in Applications, since 12:45 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed with its switch off. Version 0.6, where Earlier and Later move the lyrics at once, is built but not installed yet. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.6 is in Applications, since 14:13 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -362,7 +362,7 @@ Done when each of these is ticked. Details are in [docs/milestone-3-results.md](
 
 ### Milestone 4: live with it
 
-Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
+Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. At 14:13 version 0.6 followed, and the app was closed for about 7 seconds. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
 
 Done when:
 
@@ -433,7 +433,7 @@ You asked for this on 23 December. Before, a press moved 0.05 or 0.1 s and close
 - [x] The menu stays open, and the lyrics go on moving meanwhile. **Yes, tried with the real menu and an invented song.**
 - [x] A button that can do nothing is grey, and there is a way back to zero. **Yes, in the menu and in Settings.**
 - [x] Values you saved before stay as they are. **Yes.**
-- [ ] It is installed.
+- [x] It is installed. **Yes, version 0.6 since 23 December, 14:13.**
 - [ ] It does what you meant. **Only you can tell.**
 
 No other extra is started.
