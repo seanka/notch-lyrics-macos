@@ -15,25 +15,64 @@ nonisolated struct SoundNews: Equatable, Sendable {
     var listeners: [String]
 }
 
-/// Checks once a second which output plays the sound, and whether any app uses a microphone.
+/// Checks which output plays the sound, and whether any app uses a microphone. Asked once a second.
 ///
-/// It asks every app that uses sound whether it is recording. Asking the microphone instead would miss every
-/// microphone but the default one, and headsets that count as in use when they only play music.
+/// It asks the apps whether they are recording. Asking the microphone instead would miss every microphone but the
+/// default one, and headsets that count as in use when they only play music.
+///
+/// Asking every app each time took as much processor time as reading Spotify. So most of the time it asks only those
+/// that use sound at all. macOS announces when that changes, but not when an app starts to record. That was tried.
 actor SoundWatcher {
+    /// In case an announcement is missed, every app is asked after this many seconds.
+    private static let asksAllAfter = 5.0
+
     private let queue = DispatchSerialQueue(label: "sound-watcher", qos: .utility)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 
+    /// Every app that macOS lists, and whether it is playing or recording something.
+    private var usesSound: [AudioObjectID: Bool] = [:]
+    private var askedAllAt = -Double.infinity
+    private var latest: (device: AudioDeviceID, output: SoundOutput)?
+
     func check() -> SoundNews {
-        let system = AudioObjectID(kAudioObjectSystemObject)
-        let listeners = list(system, kAudioHardwarePropertyProcessObjectList)
-            .filter { read($0, kAudioProcessPropertyIsRunningInput) == UInt32(1) }
-            .map { text($0, kAudioProcessPropertyBundleID) ?? "unknown" }
-        return SoundNews(output: output(), listeners: listeners.sorted())
+        let apps = list(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyProcessObjectList)
+        usesSound = usesSound.filter { apps.contains($0.key) }
+        for app in apps where usesSound[app] == nil { follow(app) }
+
+        let now = ProcessInfo.processInfo.systemUptime
+        let asksAll = now - askedAllAt >= Self.asksAllAfter
+        if asksAll { askedAllAt = now }
+        let recording = apps.filter { (asksAll || usesSound[$0] == true) && read($0, kAudioProcessPropertyIsRunningInput) == UInt32(1) }
+        // Asked again next time, whatever was announced.
+        for app in recording { usesSound[app] = true }
+        return SoundNews(output: output(), listeners: recording.map { text($0, kAudioProcessPropertyBundleID) ?? "unknown" }.sorted())
+    }
+
+    private func follow(_ app: AudioObjectID) {
+        var address = address(kAudioProcessPropertyIsRunning, kAudioObjectPropertyScopeGlobal)
+        // Before the question, so that no change falls in between. It ends by itself when the app quits.
+        AudioObjectAddPropertyListenerBlock(app, &address, queue) { [weak self] _, _ in
+            self?.assumeIsolated { $0.noteUse(of: app) }
+        }
+        usesSound[app] = false
+        noteUse(of: app)
+    }
+
+    private func noteUse(of app: AudioObjectID) {
+        if usesSound[app] != nil { usesSound[app] = read(app, kAudioProcessPropertyIsRunning) == UInt32(1) }
     }
 
     private func output() -> SoundOutput? {
         guard let device: AudioDeviceID = read(AudioObjectID(kAudioObjectSystemObject), kAudioHardwarePropertyDefaultOutputDevice),
-              device != kAudioObjectUnknown, let id = text(device, kAudioDevicePropertyDeviceUID) else { return nil }
+              device != kAudioObjectUnknown else { return nil }
+        // The rest does not change while the device is connected.
+        if let latest, latest.device == device { return latest.output }
+        latest = describe(device).map { (device, $0) }
+        return latest?.output
+    }
+
+    private func describe(_ device: AudioDeviceID) -> SoundOutput? {
+        guard let id = text(device, kAudioDevicePropertyDeviceUID) else { return nil }
         let scope = kAudioObjectPropertyScopeOutput
         let rate: Double = read(device, kAudioDevicePropertyNominalSampleRate) ?? 48_000
         let parts: [UInt32?] = [

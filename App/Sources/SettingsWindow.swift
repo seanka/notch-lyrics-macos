@@ -2,6 +2,55 @@ import AppKit
 import LyricsCore
 import SwiftUI
 
+/// Opens the settings window, and lets go of it when it closes. SwiftUI goes on updating a window that is closed but
+/// still there. That once cost more processor time than everything else in the app together.
+final class SettingsPresenter: NSObject, NSWindowDelegate {
+    private let engine: Engine
+    private(set) var window: NSWindow?
+
+    init(engine: Engine) {
+        self.engine = engine
+    }
+
+    func show() {
+        let window = window ?? makeWindow()
+        self.window = window
+        // When the app has just been opened, macOS may leave the previous app in front, and the window would open behind
+        // it. So it stays above the others until the user turns to it.
+        if !window.isKeyWindow { window.level = .floating }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate()
+        window.orderFrontRegardless()
+    }
+
+    func makeWindow() -> NSWindow {
+        let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(engine: engine)))
+        window.title = "Notch Lyrics"
+        window.styleMask = [.titled, .closable]
+        window.isReleasedWhenClosed = false
+        window.delegate = self
+        // It has no size yet, and would end up under the notch.
+        if let view = window.contentView { window.setContentSize(view.fittingSize) }
+        window.center()
+        self.window = window
+        return window
+    }
+
+    func windowDidBecomeKey(_ notification: Notification) {
+        window?.level = .normal
+    }
+
+    func windowWillClose(_ notification: Notification) {
+        guard let closing = window else { return }
+        window = nil
+        // Not before everybody else has heard of it: a shortcut that is being recorded has to end first.
+        Task {
+            closing.delegate = nil
+            closing.contentViewController = nil
+        }
+    }
+}
+
 /// Everything the user chooses, in the order in which it is needed the first time.
 struct SettingsView: View {
     var engine: Engine
@@ -87,10 +136,10 @@ struct SettingsView: View {
     @ViewBuilder private var sound: some View {
         LabeledContent(engine.output?.name ?? "No sound output") {
             HStack {
-                Text(delayText(engine.state.delay)).monospacedDigit()
+                Text(delayText(engine.delay)).monospacedDigit()
                 Button("Earlier") { engine.moveLyrics(by: -Engine.delayStep) }
                 Button("Later") { engine.moveLyrics(by: Engine.delayStep) }
-                Button("Reset") { engine.resetDelay() }.disabled(engine.state.delay == 0)
+                Button("Reset") { engine.resetDelay() }.disabled(engine.delay == 0)
             }
         }
         .disabled(engine.output == nil)

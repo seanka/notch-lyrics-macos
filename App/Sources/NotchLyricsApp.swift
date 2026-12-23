@@ -1,11 +1,10 @@
 import AppKit
-import SwiftUI
 
 @main
 final class NotchLyricsApp: NSObject, NSApplicationDelegate {
     private let engine = Engine()
     private var menu: StatusMenu?
-    private var settings: NSWindow?
+    private var settings: SettingsPresenter?
 
     static func main() {
         let app = NSApplication.shared
@@ -17,34 +16,19 @@ final class NotchLyricsApp: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         engine.start()
+        let settings = SettingsPresenter(engine: engine)
+        self.settings = settings
         let menu = StatusMenu(engine: engine)
-        menu.openSettings = { [unowned self] in showSettings() }
+        menu.openSettings = { settings.show() }
         menu.show()
         self.menu = menu
-        if !Preferences.drawsAtNotch { showSettings() }
+        if !Preferences.drawsAtNotch { settings.show() }
     }
 
     /// Opening the app again from Finder shows the settings, in case the menu bar has no room for the icon.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
-        showSettings()
+        settings?.show()
         return false
-    }
-
-    private func showSettings() {
-        if settings == nil {
-            let window = NSWindow(contentViewController: NSHostingController(rootView: SettingsView(engine: engine)))
-            window.title = "Notch Lyrics"
-            window.styleMask = [.titled, .closable]
-            window.isReleasedWhenClosed = false
-            // It has no size yet, and would end up under the notch.
-            if let view = window.contentView { window.setContentSize(view.fittingSize) }
-            window.center()
-            settings = window
-        }
-        settings?.makeKeyAndOrderFront(nil)
-        NSApp.activate()
-        // If macOS does not let the app come forward, the window would open behind the others.
-        settings?.orderFrontRegardless()
     }
 
     /// Never visible, but closing a window with ⌘W and quitting with ⌘Q need a menu.

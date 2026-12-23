@@ -20,6 +20,7 @@ final class IslandView: NSView {
     }
 
     private(set) var island: IslandLayout
+    private(set) var options: DisplayOptions
     private(set) var picture = Picture(width: 0)
     private(set) var isFaded = false
 
@@ -30,8 +31,9 @@ final class IslandView: NSView {
     private var rows: [Int: Row] = [:]
     private var motion: ShelfMotion
 
-    init(layout: IslandLayout) {
+    init(layout: IslandLayout, options: DisplayOptions = DisplayOptions()) {
         island = layout
+        self.options = options
         motion = Self.closed(layout)
         super.init(frame: CGRect(origin: .zero, size: layout.windowFrame.size))
         layer = CALayer()
@@ -49,10 +51,11 @@ final class IslandView: NSView {
 
     override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
-    /// For a new screen or text size. Everything is drawn again with the next picture.
-    func change(layout: IslandLayout) {
-        guard layout != island else { return }
+    /// For a new screen, text size or accessibility setting. Everything is drawn again with the next picture.
+    func change(layout: IslandLayout, options: DisplayOptions) {
+        guard layout != island || options != self.options else { return }
         island = layout
+        self.options = options
         setFrameSize(layout.windowFrame.size)
         withoutAnimation {
             clearRows()
@@ -70,6 +73,8 @@ final class IslandView: NSView {
             }
             motion = Self.closed(island)
             shelf.path = island.outline(motion.to, middle: bounds.midX)
+            // Closed, the shelf lies over the notch, or is transparent if it is going to fade in.
+            shelf.opacity = options.reducesMotion ? 0 : 1
         }
     }
 
@@ -112,6 +117,12 @@ final class IslandView: NSView {
 
     private func moveShelf(isOpen: Bool, width: CGFloat, at start: Double) {
         let goal = isOpen ? ShelfSize(width: width, drop: island.shelfHeight) : ShelfSize(width: island.notch.width, drop: 0)
+        guard !options.reducesMotion else {
+            // It keeps its shape while it fades out.
+            if isOpen { shelf.path = island.outline(goal, middle: bounds.midX) }
+            for layer in [shelf, text] { animate(layer, "opacity", to: Float(isOpen ? 1 : 0), eased(0.2, .easeOut), at: start) }
+            return
+        }
         motion = ShelfMotion(from: motion.size(at: start), to: goal, start: start, springs: isOpen)
 
         // One outline for every frame of a 120 Hz screen, because an outline halfway between two others is not a shelf.
@@ -137,6 +148,11 @@ final class IslandView: NSView {
         if let next = cue.next { wanted[cue.index + 1] = (next, false) }
 
         if !slides { clearRows() }
+        if slides, options.reducesMotion {
+            // The old lines fade out where they are, and the new ones fade in where they belong.
+            for row in rows.values { leave(row, at: start) }
+            rows = [:]
+        }
         for (index, row) in rows where wanted[index] == nil {
             rows[index] = nil
             leave(row, at: start)
@@ -162,10 +178,10 @@ final class IslandView: NSView {
         }
     }
 
-    /// The old line moves up a little and fades, then its layer is removed.
+    /// The old line moves up a little, unless motion is reduced. It fades, then its layer is removed.
     private func leave(_ row: Row, at start: Double) {
         let layer = row.layer
-        animate(layer, "position.y", to: layer.position.y - 8, eased(0.24, .easeInEaseOut), at: start)
+        if !options.reducesMotion { animate(layer, "position.y", to: layer.position.y - 8, eased(0.24, .easeInEaseOut), at: start) }
         animate(layer, "opacity", to: Float(0), eased(0.24, .easeInEaseOut), at: start)
         Task {
             try? await Task.sleep(for: .seconds(start - Self.now + 0.3))
@@ -198,7 +214,10 @@ final class IslandView: NSView {
 
     private func y(_ isCurrent: Bool) -> CGFloat { isCurrent ? island.currentRow : island.nextRow }
     private func scale(_ isCurrent: Bool) -> CGFloat { isCurrent ? 1 : IslandLayout.nextScale }
-    private func opacity(_ isCurrent: Bool) -> Float { isCurrent ? 1 : IslandLayout.nextOpacity }
+    private func opacity(_ isCurrent: Bool) -> Float {
+        if isCurrent { return 1 }
+        return options.increasesContrast ? IslandLayout.nextOpacityInContrast : IslandLayout.nextOpacity
+    }
 
     // MARK: Animation
 

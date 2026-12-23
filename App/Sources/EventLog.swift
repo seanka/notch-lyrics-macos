@@ -23,6 +23,8 @@ final class EventLog {
 
     /// Writes one line of JSON per event and returns the new file.
     func save(to folder: URL = folder) throws -> URL {
+        // Tells how long the last state lasted.
+        add("saved")
         var data = Data()
         for entry in entries {
             var line = entry.details

@@ -15,6 +15,8 @@ let package = Package(
         .target(name: "LyricsLibrary", dependencies: ["LyricsCore"]),
         // Lists which lyrics are chosen for a list of songs, and why.
         .executableTarget(name: "LyricsCheck", dependencies: ["LyricsCore", "LyricsLibrary"]),
+        // Counts how often the music moved the shelf, from the app's event logs.
+        .executableTarget(name: "LogCheck", dependencies: ["LyricsCore"]),
         .testTarget(name: "LyricsCoreTests", dependencies: ["LyricsCore"], resources: [.copy("Fixtures")]),
         .testTarget(name: "LyricsLibraryTests", dependencies: ["LyricsCore", "LyricsLibrary"]),
     ],

@@ -16,11 +16,18 @@ nonisolated enum SpotifyFailure: Error, Equatable {
     }
 }
 
+/// Says what is playing. Spotify, or a stand-in in the tests.
+nonisolated protocol MusicPlayer: Sendable {
+    func askPermission(_ process: pid_t) async -> Int
+    func reading(from process: pid_t) async throws(SpotifyFailure) -> PlaybackReading
+    func track(from process: pid_t) async throws(SpotifyFailure) -> Track?
+}
+
 /// Asks the running Spotify process what is playing. It only ever reads.
 ///
 /// Every question goes to a process and not to an app name, so it can never relaunch Spotify. An Apple Event
 /// blocks its thread until the answer arrives, so this actor has a queue of its own.
-actor SpotifyReader {
+actor SpotifyReader: MusicPlayer {
     private let queue = DispatchSerialQueue(label: "spotify-reader", qos: .userInitiated)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
 

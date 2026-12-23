@@ -9,8 +9,11 @@ final class SpotifyWatcher {
     var report: (ShelfState.Event) -> Void = { _ in }
     /// Seconds until the next reading. Asked after every reading.
     var pause: () -> Double = { 1 }
+    /// Called right after every reading, and now and then while Spotify is closed. The processor is awake at that
+    /// moment, so other regular work costs much less here than on a timer of its own.
+    var tick: () -> Void = {}
 
-    let reader = SpotifyReader()
+    let reader: any MusicPlayer
     /// Nil while Spotify is closed.
     private(set) var process: pid_t?
     var isAway = false {
@@ -18,12 +21,20 @@ final class SpotifyWatcher {
     }
 
     private let log: EventLog
+    private let find: @MainActor () -> pid_t?
+    private var lengths: (trackID: String, seconds: Double)?
     private var sleeping: Task<Void, Never>?
     private var isInAHurry = false
     private var readTimes: [Double] = []
 
-    init(log: EventLog) {
+    init(log: EventLog, reader: any MusicPlayer = SpotifyReader(), find: @escaping @MainActor () -> pid_t? = runningSpotify) {
         self.log = log
+        self.reader = reader
+        self.find = find
+    }
+
+    private static func runningSpotify() -> pid_t? {
+        NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).first?.processIdentifier
     }
 
     func start() {
@@ -39,8 +50,11 @@ final class SpotifyWatcher {
         lookForSpotify()
         Task {
             while true {
-                if let process, !isAway { await read(process) }
-                await sleep(process == nil || isAway ? 3600 : pause())
+                if !isAway {
+                    if let process { await read(process) }
+                    tick()
+                }
+                await sleep(isAway ? 3600 : process == nil ? 5 : pause())
             }
         }
     }
@@ -51,13 +65,16 @@ final class SpotifyWatcher {
     }
 
     func lookForSpotify() {
-        guard process == nil,
-              let app = NSRunningApplication.runningApplications(withBundleIdentifier: Self.bundleID).first else { return }
-        opened(app)
+        if process == nil, let found = find() { opened(found) }
     }
 
-    private func opened(_ app: NSRunningApplication) {
-        process = app.processIdentifier
+    /// Seconds, if Spotify has announced this song.
+    func length(of trackID: String) -> Double? {
+        lengths?.trackID == trackID ? lengths?.seconds : nil
+    }
+
+    private func opened(_ new: pid_t) {
+        process = new
         log.add("spotify opened")
         report(.spotifyOpened)
         readNow()
@@ -65,7 +82,7 @@ final class SpotifyWatcher {
 
     @objc private func appOpened(_ notification: Notification) {
         guard let app = app(in: notification) else { return }
-        opened(app)
+        opened(app.processIdentifier)
     }
 
     @objc private func appClosed(_ notification: Notification) {
@@ -78,7 +95,9 @@ final class SpotifyWatcher {
     }
 
     @objc private func announced(_ notification: Notification) {
-        log.add("spotify announcement", ["state": notification.userInfo?["Player State"] as? String ?? "none"])
+        let news = notification.userInfo
+        log.add("spotify announcement", ["state": news?["Player State"] as? String ?? "none"])
+        if let id = news?["Track ID"] as? String, let length = news?["Duration"] as? Double { lengths = (id, length / 1000) }
         readNow()
     }
 

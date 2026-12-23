@@ -3,19 +3,25 @@ import LyricsCore
 import LyricsLibrary
 
 /// Brings everything together: passes events to `ShelfState` and draws what it says.
+///
+/// The settings window follows what is observed here. The state of the shelf is not, because it changes with every
+/// reading.
 @Observable
 final class Engine {
     /// Steps of the "earlier or later" setting, in seconds.
     static let delayStep = 0.05
 
-    private(set) var state = ShelfState()
-    private(set) var display = ShelfState().display(at: 0)
+    @ObservationIgnored private(set) var state = ShelfState()
+    @ObservationIgnored private(set) var display = ShelfState().display(at: 0)
+    private(set) var contact = PlaybackState.Contact.closed
     private(set) var output: SoundOutput?
+    /// Seconds by which lyrics appear later on the present sound output.
+    private(set) var delay = 0.0
     /// The lyrics of the current song. Nil if there are none.
-    private(set) var found: FoundLyrics?
+    @ObservationIgnored private(set) var found: FoundLyrics?
     /// Why these lyrics, or why none.
-    private(set) var explanation: String?
-    private(set) var wrongLyrics = WrongLyrics.ready
+    @ObservationIgnored private(set) var explanation: String?
+    @ObservationIgnored private(set) var wrongLyrics = WrongLyrics.ready
     private(set) var looksUpOnline = Preferences.looksUpOnline
     private(set) var textSize = Preferences.textSize
     private(set) var drawsAtNotch = false
@@ -34,8 +40,9 @@ final class Engine {
     let log: EventLog
     @ObservationIgnored let view: IslandView
     @ObservationIgnored private let spotify: SpotifyWatcher
-    @ObservationIgnored private let system = SystemWatcher()
+    @ObservationIgnored private let system: SystemWatcher
     @ObservationIgnored private let sound = SoundWatcher()
+    @ObservationIgnored private let findNotch: (Double) -> IslandLayout?
     @ObservationIgnored private let service: LyricsService
     @ObservationIgnored private let shortcuts = ShortcutListener()
     @ObservationIgnored private var panel: IslandPanel?
@@ -45,25 +52,36 @@ final class Engine {
     @ObservationIgnored private var nextChange: Task<Void, Never>?
     /// The latest change was given to Core Animation in advance and takes effect at this time.
     @ObservationIgnored private var handedOverUntil = -Double.infinity
-    @ObservationIgnored private var pointer: Task<Void, Never>?
+    @ObservationIgnored private var pointer: (any DispatchSourceTimer)?
     @ObservationIgnored private var fade = PointerFade()
     @ObservationIgnored private var activity: (any NSObjectProtocol)?
     @ObservationIgnored private var changes = LineChanges()
+    @ObservationIgnored private var soundCheck: Task<Void, Never>?
+    @ObservationIgnored private var soundCheckedAt = -Double.infinity
+    @ObservationIgnored private var listeners: [String] = []
 
     /// How long before a change it is handed to Core Animation.
     private static let headStart = 0.05
 
-    init(store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder)) {
+    /// A song counts as skipped if this much of it was left, in seconds. Spotify can blend songs for up to 12.
+    private static let skippedFrom = 15.0
+
+    /// Tests replace whatever would reach the network, Spotify, the user's files or the rest of the Mac.
+    init(store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(),
+         spotify: (EventLog) -> SpotifyWatcher = { SpotifyWatcher(log: $0) }, system: SystemWatcher = SystemWatcher(),
+         findNotch: @escaping (Double) -> IslandLayout? = { IslandLayout.current(textSize: $0) }) {
         let log = EventLog()
         self.log = log
-        service = LyricsService(store: store, onProblem: { problem in
+        service = LyricsService(store: store, web: web, onProblem: { problem in
             Task { @MainActor in log.add("saving failed", ["problem": problem]) }
         })
-        spotify = SpotifyWatcher(log: log)
-        let layout = IslandLayout.current(textSize: Preferences.textSize.points)
+        self.spotify = spotify(log)
+        self.system = system
+        self.findNotch = findNotch
+        let layout = findNotch(Preferences.textSize.points)
         hasNotch = layout != nil
         view = IslandView(layout: layout ?? IslandLayout(notch: CGSize(width: 220, height: 38), centre: 0, screenTop: 0,
-                                                         textSize: Preferences.textSize.points))
+                                                         textSize: Preferences.textSize.points), options: .current)
     }
 
     static var now: Double { ProcessInfo.processInfo.systemUptime }
@@ -72,13 +90,18 @@ final class Engine {
         log.add("start", ["notch": view.island.notch.width, "hasNotch": hasNotch, "textSize": textSize.rawValue])
         spotify.report = { [unowned self] in send($0) }
         spotify.pause = { [unowned self] in state.playback.nextReading }
+        spotify.tick = { [unowned self] in checkSound() }
         system.awayChanged = { [unowned self] away in
             log.add(away ? "away" : "back")
-            send(.away(away))
             spotify.isAway = away
-            if !away { spotify.lookForSpotify() }
+            send(.away(away))
+            guard !away else { return }
+            spotify.lookForSpotify()
+            // A lid that was closed may have moved everything, with nobody listening.
+            screensChanged()
         }
         system.screensChanged = { [unowned self] in screensChanged() }
+        system.displayOptionsChanged = { [unowned self] in displayOptionsChanged() }
         system.spaceChanged = { [unowned self] in noteSpace() }
         shortcuts.pressed = { [unowned self] in toggleHidden() }
         shortcutIsTaken = !shortcuts.listen(for: shortcut)
@@ -89,13 +112,10 @@ final class Engine {
             await service.allowLookups(looksUpOnline)
             spotify.start()
         }
-        watchSound()
         if Preferences.drawsAtNotch { setDrawsAtNotch(true) }
     }
 
     // MARK: What the user can do
-
-    var contact: PlaybackState.Contact { state.playback.contact(at: Self.now) }
 
     func toggleHidden() {
         log.add("user", ["hides": !state.isHiddenByUser])
@@ -105,14 +125,19 @@ final class Engine {
     func setDrawsAtNotch(_ draws: Bool) {
         Preferences.drawsAtNotch = draws
         drawsAtNotch = draws
-        if draws, hasNotch {
-            let panel = panel ?? IslandPanel(view: view)
-            self.panel = panel
-            panel.orderFrontRegardless()
-        } else {
-            panel?.orderOut(nil)
-        }
+        placePanel()
         refresh()
+    }
+
+    private func placePanel() {
+        guard drawsAtNotch, hasNotch else {
+            panel?.orderOut(nil)
+            return
+        }
+        let panel = panel ?? IslandPanel(view: view)
+        self.panel = panel
+        if panel.frame != view.island.windowFrame { panel.setFrame(view.island.windowFrame, display: false) }
+        panel.orderFrontRegardless()
     }
 
     func setTextSize(_ size: Preferences.TextSize) {
@@ -121,7 +146,7 @@ final class Engine {
         log.add("text size", ["points": size.rawValue])
         var layout = view.island
         layout.textSize = size.points
-        view.change(layout: layout)
+        view.change(layout: layout, options: view.options)
         // Other lines have to be split now.
         if let found, let song = songOnScreen { send(.lyrics(.found(schedule(for: found)), trackID: song)) }
         refresh()
@@ -147,7 +172,7 @@ final class Engine {
     func moveLyrics(by seconds: Double) {
         guard let output else { return }
         // Counted in whole steps, so that ten steps there and back end at exactly zero.
-        let steps = ((state.delay + seconds) / Self.delayStep).rounded()
+        let steps = ((delay + seconds) / Self.delayStep).rounded()
         setDelay(min(max(steps * Self.delayStep, -1), 1), for: output)
     }
 
@@ -250,22 +275,31 @@ final class Engine {
 
     private func send(_ event: ShelfState.Event) {
         let wasSeeking = state.playback.clock.position(at: Self.now)
+        let song = state.trackID
         state.handle(event, at: Self.now)
         if case .reading = event, let before = wasSeeking, let after = state.playback.clock.position(at: Self.now),
            abs(after - before) >= 0.25, state.trackID == songOnScreen {
             log.add("jump", ["by": EventLog.rounded(after - before)])
         }
-        if state.trackID != songOnScreen { songChanged() }
+        if state.trackID != songOnScreen {
+            let left = song.flatMap { spotify.length(of: $0) }.flatMap { length in wasSeeking.map { length - $0 } }
+            songChanged(left: left)
+        }
         refresh()
     }
 
-    private func songChanged() {
+    /// `left` is how much of the song before was still to come, if anybody knows.
+    private func songChanged(left: Double?) {
         songOnScreen = state.trackID
         found = nil
         explanation = nil
         wrongLyrics = .ready
         changes.write(to: log)
-        if let song = state.trackID { log.add("song", ["kind": Track.Kind(trackID: song).rawValue]) }
+        if let song = state.trackID {
+            var details: [String: Any] = ["kind": Track.Kind(trackID: song).rawValue]
+            if let left { details["skipped"] = left > Self.skippedFrom }
+            log.add("song", details)
+        }
         startLookup()
     }
 
@@ -327,20 +361,19 @@ final class Engine {
         return LineSchedule(found.version.lyrics, splitter: PhraseSplitter(maxWidth: room) { LineText.width($0, size: size) })
     }
 
-    private func watchSound() {
-        Task {
-            var last: SoundNews?
-            while true {
-                if !spotify.isAway {
-                    let news = await sound.check()
-                    if news.output != last?.output { outputChanged(news.output) }
-                    if news.listeners != last?.listeners ?? [] {
-                        log.add("microphone", ["apps": news.listeners])
-                        send(.microphone(inUse: MicrophoneRule.hidesLyrics(listeners: news.listeners)))
-                    }
-                    last = news
-                }
-                try? await Task.sleep(for: .seconds(1), tolerance: .milliseconds(200))
+    /// Once a second, together with the readings. More of them after a jump are no reason to check the sound more often.
+    private func checkSound() {
+        guard soundCheck == nil, Self.now - soundCheckedAt >= 0.9 else { return }
+        soundCheckedAt = Self.now
+        // Not waited for, so that a sound system that hangs cannot stop the readings.
+        soundCheck = Task {
+            let news = await sound.check()
+            soundCheck = nil
+            if news.output != output { outputChanged(news.output) }
+            if news.listeners != listeners {
+                listeners = news.listeners
+                log.add("microphone", ["apps": listeners])
+                send(.microphone(inUse: MicrophoneRule.hidesLyrics(listeners: listeners)))
             }
         }
     }
@@ -355,13 +388,19 @@ final class Engine {
     }
 
     private func screensChanged() {
-        let layout = IslandLayout.current(textSize: textSize.points)
-        hasNotch = layout != nil
+        let layout = findNotch(textSize.points)
+        if hasNotch != (layout != nil) { hasNotch.toggle() }
         log.add("screens", ["hasNotch": hasNotch])
-        guard let layout else { panel?.orderOut(nil); return }
-        view.change(layout: layout)
-        panel?.setFrame(layout.windowFrame, display: false)
-        if drawsAtNotch { setDrawsAtNotch(true) }
+        if let layout { view.change(layout: layout, options: view.options) }
+        placePanel()
+        refresh()
+    }
+
+    private func displayOptionsChanged() {
+        let options = DisplayOptions.current
+        log.add("display options", ["reducesMotion": options.reducesMotion, "increasesContrast": options.increasesContrast])
+        view.change(layout: view.island, options: options)
+        refresh()
     }
 
     /// Evidence for the milestone 1 check: is the window gone in full-screen apps?
@@ -390,10 +429,13 @@ final class Engine {
             log.add("shelf", ["open": new.isOpen, "reason": new.reason.map { "\($0)" } ?? (new.isOpen ? "line" : "long break")])
         }
         display = new
+        // Only told to the settings window if something is different.
+        if contact != state.playback.contact(at: moment) { contact = state.playback.contact(at: moment) }
+        if delay != state.delay { delay = state.delay }
         var picture = IslandView.Picture(trackID: new.trackID, cue: new.cue, width: view.picture.width)
         if case .found(let schedule) = state.lyrics { picture.width = view.island.shelfWidth(forLine: schedule.widestLine) }
         view.show(picture, at: moment)
-        watchPointer(while: new.isOpen && drawsAtNotch)
+        watchPointer(while: new.isOpen && drawsAtNotch && hasNotch)
         plan(new.changesAt)
     }
 
@@ -420,23 +462,31 @@ final class Engine {
         pointer?.cancel()
         pointer = nil
         guard isOpen else {
-            fade = PointerFade()
+            fade.shelfClosed()
             view.setFaded(false)
             return
         }
-        pointer = Task {
-            while !Task.isCancelled {
-                let area = view.island.shelfFrame(width: view.picture.width).insetBy(dx: -8, dy: -8)
-                fade.update(isNear: area.contains(NSEvent.mouseLocation), at: Self.now)
-                view.setFaded(fade.isFaded)
-                try? await Task.sleep(for: .milliseconds(100), tolerance: .milliseconds(20))
-            }
+        // A dispatch timer, because ten sleeping tasks a second take twice as much processor time.
+        let timer = DispatchSource.makeTimerSource(queue: .main)
+        timer.schedule(deadline: .now(), repeating: .milliseconds(100), leeway: .milliseconds(20))
+        timer.setEventHandler { [unowned self] in
+            MainActor.assumeIsolated { lookAtPointer() }
         }
+        timer.activate()
+        pointer = timer
+    }
+
+    private func lookAtPointer() {
+        let place = NSEvent.mouseLocation
+        let area = view.island.shelfFrame(width: view.picture.width).insetBy(dx: -8, dy: -8)
+        fade.update(x: place.x, y: place.y, isNear: area.contains(place), at: Self.now)
+        view.setFaded(fade.isFaded)
     }
 
     /// While music plays, macOS must not slow this app down. The Mac may still go to sleep.
     private func updateActivity() {
         let isPlaying = state.trackID != nil && state.playback.pausedSince == nil && !spotify.isAway
+        if isPlaying != (activity != nil) { log.add("music", ["playing": isPlaying]) }
         if isPlaying, activity == nil {
             activity = ProcessInfo.processInfo.beginActivity(options: .userInitiatedAllowingIdleSystemSleep, reason: "Showing lyrics in time")
         } else if !isPlaying, let running = activity {

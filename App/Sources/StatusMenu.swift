@@ -41,7 +41,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         addSongItems(to: menu)
 
         if let output = engine.output {
-            add(to: menu, "\(output.name): \(delayText(engine.state.delay))")
+            add(to: menu, "\(output.name): \(delayText(engine.delay))")
             add(to: menu, "Lyrics Earlier on This Output", #selector(earlier))
             add(to: menu, "Lyrics Later on This Output", #selector(later))
         }

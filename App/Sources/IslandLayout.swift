@@ -8,6 +8,8 @@ nonisolated struct IslandLayout: Equatable {
     static let margin: CGFloat = 8
     static let nextScale: CGFloat = 0.86
     static let nextOpacity: Float = 0.6
+    /// With Increase Contrast. Still a little behind the current line.
+    static let nextOpacityInContrast: Float = 0.85
     private static let spaceAbove: CGFloat = 5
     private static let spaceBetween: CGFloat = 1
     private static let spaceBelow: CGFloat = 6
