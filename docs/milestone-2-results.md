@@ -1,6 +1,6 @@
 # Milestone 2: results
 
-23 December 2026. Choosing the right lyrics is built and tested. **You switched to it today:** it is signed with the same identity as the trial copy, and it opened and kept running without errors. Whether it looks and behaves right at the notch has not been confirmed yet.
+23 December 2026. Choosing the right lyrics is built and tested. **You are back on the trial copy:** this version is signed with the same identity, and it ran for about two minutes on 23 December without errors before you went back. Why is not recorded yet, and nobody has confirmed how it looks at the notch.
 
 ## Where it stands
 
@@ -76,7 +76,7 @@ cd Packages/LyricsCore && LRCLIB_LIVE=1 swift test --filter RegressionTests
 
 1. **Send 50 songs.** The easiest way: in Spotify, select them in a playlist, press Command-C and paste the links to me. A link to a public playlist also works. The app's log does not help here, because it holds no titles on purpose.
 2. **Name about five songs that Dynamic Lyrics gets wrong**, and any that showed nothing or wrong lyrics during your trial.
-3. **Look at this version at the notch.** It has been running since 23 December. It lives in the build folder of this branch's worktree, so it disappears if that worktree is removed. To go back, quit it and open the trial copy.
+3. **Look at this version at the notch** when you want to. It is signed and ready in the build folder of this branch's worktree, so it disappears if that worktree is removed. Quit the trial copy first, because both draw at the notch.
 4. Listen to the 15 songs the app is least sure of.
 
 The list for step 1 comes from these two commands:

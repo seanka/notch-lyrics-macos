@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written and tested, and you switched to it on 23 December: see [docs/milestone-2-results.md](docs/milestone-2-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
+Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written, tested and signed. You opened it briefly on 23 December and went back to the trial copy: see [docs/milestone-2-results.md](docs/milestone-2-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
