@@ -1,6 +1,6 @@
 # Milestone 5: results
 
-23 December 2026. **The first extra is built: words light up as they are sung.** It is version 0.5, on the branch `claude/milestone-5-4374de`. It is not installed. Version 0.4 keeps running at your notch, untouched.
+23 December 2026. **The first extra is built: words light up as they are sung.** It is version 0.5, on the branch `claude/milestone-5-4374de`. You had it installed the same day at 12:45, with the switch off.
 
 You started this before stop or go. If the answer on 30 December is stop, it may be thrown away. No other extra is started.
 
@@ -28,7 +28,8 @@ You started this before stop or go. If the answer on 30 December is stop, it may
 | The light follows whatever happens to the song | **Done in tests** | Pause, resume, seek, a correction of 0.04 to 0.25 s, a changed delay, buffering and a song change, each in the middle of a line. Not yet with the real Spotify. |
 | The words fit what you hear | Open | Only you can tell |
 | At most 0.5% on average with the light on | Open | Estimate: about 0.48%. The 10 minutes in the real app are not measured yet, see below |
-| Installed, and you want to keep it on | Open | Your decision |
+| Installed | **Done** | Version 0.5 runs from Applications |
+| You turned it on, and want to keep it on | Open | Your decision |
 
 ## Processor use
 
@@ -54,7 +55,9 @@ Two things keep it low. Each phrase is one animation, handed over once, so the a
 
 **Difficult text.** Words that overlap, repeat or run backwards in time, Japanese and Thai without spaces, Hebrew from right to left, both directions in one line, emoji, and smaller text. If the words in a file do not add up to its line, that line stays as it is now.
 
-**The signed build.** It builds and is signed by team `GHTUG2YU8H`. I neither installed nor opened it.
+**The installed copy.** Version 0.5 runs from Applications, signed by team `GHTUG2YU8H`. The app was quit in the normal way and was closed for 70 seconds. The switch is off, and your text size and the other settings I looked at carried over. With the switch off it used 0.40% over 50 s. That is not the 10-minute test, and I did not check whether music was playing.
+
+**Not checked after the installation:** what the log of the week holds since the restart, and how the shelf looks. I did not look at your screen.
 
 ## A fault I found on the way
 
@@ -73,4 +76,5 @@ While Spotify buffers, the app took the stand-still for a small seek, again and 
 
 - In very fast songs, words light up faster than 0.18 s apart. In Rap God that is more than half of them, so it looks more like a wave.
 - After a correction under 0.25 s, a word that is lit stays lit. The light waits instead of going back.
+- Version 0.5 is on this branch only. Installing from the branch of milestone 4 would bring back version 0.4. That is also the way back, if you want it: quit the app, then run `scripts/install-app.sh` there.
 - The preview window and the measuring programs are not in the repository.

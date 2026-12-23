@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.4 is in Applications. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built in a separate copy (version 0.5) and not installed. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.5 is in Applications, since 12:45 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed with its switch off. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -354,7 +354,7 @@ Done when each of these is ticked. Details are in [docs/milestone-3-results.md](
 
 ### Milestone 4: live with it
 
-Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
+Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
 
 Done when:
 
@@ -403,7 +403,7 @@ A day on which you hardly use the Mac does not count. If the holidays take some,
 
 Pick from section 7, one at a time, each with its own off switch.
 
-**Started before stop or go.** At the start of the project you chose words as the first extra. On 23 December 2026, on the first day of the week, you said to build it already. You knew that this puts the work at risk: **if the answer on 30 December is stop, it may be thrown away.** It is built on its own branch, and version 0.4 stays as it is while you judge it.
+**Started before stop or go.** At the start of the project you chose words as the first extra. On 23 December 2026, on the first day of the week, you said to build it already. You knew that this puts the work at risk: **if the answer on 30 December is stop, it may be thrown away.** It is built on its own branch. You then chose to install it at once, with the switch off, instead of after the week.
 
 #### First extra: words light up as they are sung
 
@@ -414,7 +414,8 @@ Done when each of these is ticked. Details are in [docs/milestone-5-results.md](
 - [x] The light follows pauses, resumes, seeks, corrections, a changed delay and a song change in the middle of a line. **Yes, in automatic tests. Not yet with the real Spotify.**
 - [ ] The words fit what you hear, in songs you know. **Only you can tell. By ear, word timing is confirmed on three songs.**
 - [ ] The app stays within 0.5% on average with the light on. **Estimate: about 0.48%. Not yet measured over 10 minutes in the real app.**
-- [ ] It is installed, and you want to keep it on.
+- [x] It is installed. **Yes, version 0.5 since 23 December, 12:45, with the switch off.**
+- [ ] You turned it on, and want to keep it on.
 
 No other extra is started.
 
@@ -422,7 +423,7 @@ No other extra is started.
 
 | Idea | Verdict |
 |---|---|
-| Words light up as they are sung | **Built, not installed. See milestone 5.** Strongest extra. *Measured:* 9 of 10 songs had word timing in one sample. In another it was 6 of 10: 4 of 5 English songs, but only 2 of 5 Indonesian ones. |
+| Words light up as they are sung | **Built and installed, off until you turn it on. See milestone 5.** Strongest extra. *Measured:* 9 of 10 songs had word timing in one sample. In another it was 6 of 10: 4 of 5 English songs, but only 2 of 5 Indonesian ones. |
 | Sung words take the album cover's colour | Good with the highlight, pointless without it. Needs a cover download per song. |
 | Hold a shortcut to peek at the previous line | Less useful now that the next line is always shown. |
 | Lyrics beside the notch in full-screen apps | Possible: in milestone 0 the shelf showed over full-screen Safari with the original window setting. Promising, because I expect that strip to be black and empty. It must hide when the pointer reaches the top of the screen, because the menu bar appears there. Untested, and only worth it if you start using full screen. |
