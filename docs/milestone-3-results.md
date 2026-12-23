@@ -1,6 +1,6 @@
 # Milestone 3: results
 
-23 December 2026. Version 0.3 is built, tested and signed, and runs at your notch. While music plays, it stays under the processor limit. **With the menu and settings you used in the same 10 minutes, it does not.** You decide below whether that counts.
+23 December 2026. Version 0.3 is built, tested and signed, and runs at your notch. While music plays, it stays under the processor limit. With the menu and settings you used in the same 10 minutes, it does not. **You decided that the limit counts as met.**
 
 You chose to build this during the trial, before the stop-or-go decision, because it is small and the processor use already affects the app you use.
 
@@ -8,7 +8,7 @@ You chose to build this during the trial, before the stop-or-go decision, becaus
 
 | Done when (from the plan) | State | How I know |
 |---|---|---|
-| At most 0.5% CPU over 10 minutes of playback | **Missed as a whole, met without the menu** | 0.75% over the full 10 minutes. 0.46% over the 9 minutes of it without the menu. |
+| At most 0.5% CPU over 10 minutes of playback | **Met, by your decision** | 0.46% over 9 minutes without the menu. The full 10 minutes, with the menu and settings, gave 0.75%. |
 | After waking, the line is right or hidden within 2 s | **Done in tests** | Right after 2 to 4 ms with a stand-in for Spotify. Your Mac has not slept with it yet. |
 | Movements by the music counted over 2 hours | Open | The counting works. It needs 2 hours of your listening. |
 
@@ -94,7 +94,7 @@ It counts what the music did. Pausing, skipping, calls and locking are listed ap
 
 ## For you to decide
 
-**Does the processor limit count as met?** I would say yes: the limit is there for the hours in which music plays and you do something else. I have not ticked it in the plan, because its words say "10 minutes of playback" and the full 10 minutes were over.
+**Decided on 23 December: the processor limit counts as met.** It is there for the hours in which music plays and you do something else. The full 10 minutes were over the limit only because of the menu and the settings.
 
 **The smallest text.** Very fast songs shrink some lines to about 7 pt, which is too small to read comfortably. I suggest 10 pt as the smallest size. The price: in those few lines the phrases would change faster than every 0.9 s, some after about half a second. I have not changed anything.
 

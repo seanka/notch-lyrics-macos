@@ -329,7 +329,7 @@ Reduce Motion, Increase Contrast, sleep and wake, display changes, parked pointe
 Done when each of these is ticked. Details are in [docs/milestone-3-results.md](docs/milestone-3-results.md).
 
 - [ ] Shelf openings and closings caused by the music are counted over at least 2 hours of your own listening. About 80 per hour is expected. More than 120 means the closing rules need work. **The counting works. It needs 2 hours of your music.**
-- [ ] The app averages at most 0.5% CPU over 10 minutes of playback. **0.46% without the menu, over 9 minutes. 0.75% over the full 10 minutes, in which you also used the menu and the settings. You decide whether that counts.**
+- [x] The app averages at most 0.5% CPU over 10 minutes of playback. **0.46% without the menu, over 9 minutes. The full 10 minutes gave 0.75%, because you also used the menu and the settings. On 23 December you decided that this counts as met.**
 - [x] After waking the Mac, the line is right or hidden within 2 s. **Yes, in automatic tests. Not yet with a Mac that really slept.**
 
 ### Milestone 4: live with it
