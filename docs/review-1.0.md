@@ -15,6 +15,31 @@ How sure I am is marked at each finding:
 - **Proven**: I made it happen, with the app's own code in a temporary copy and invented songs.
 - **Read**: it follows from the code, and I did not make it happen.
 
+## What became of it
+
+Added later on 23 December. You asked for 1.1, 2.1, 2.3 and 3.1, for the version in the settings and for a README, and left the rest to me. Everything marked "done" is in version 0.8. **It is built and tested, but not installed.** The findings below describe version 0.7 and are unchanged.
+
+| Finding | Decision | What was done, or why not |
+|---|---|---|
+| 1.1 Chosen lyrics forgotten | **Done**, you asked | The choice stays. Until LRCLIB has the record again, you see the app's own pick. The app asks again once a day. |
+| 1.2 Earlier or Later lost | **Done** | My suggestion below was too weak. The check ends seconds after the song starts, so you usually press the button *after* the new version is saved. Better lyrics now wait until the song is over, and are dropped if you corrected the old ones. "Wrong Lyrics" had the same fault. |
+| 1.3 Corrections not saved | **Done** | The menu says so, and the app tries again every minute. A test reads a file as version 0.8 writes it, so later versions cannot lose it. |
+| 1.4 The week | **Open** | Only you can do it. |
+| 1.5 The release | **Partly done** | README, list of changes, how to remove the app, and the right version for LRCLIB. The number is 0.8. It becomes 1.0.0 after your "go". `main` and a tag are your decision. |
+| 2.1 Lookups while off | **Done**, you asked | Nothing is looked up while the switch is off. Spotify is read every 4 s instead of every second, because the settings show its state. |
+| 2.2 A changed field at LRCLIB | **Done** | A damaged field no longer costs the whole record. |
+| 2.3 No limits | **Done**, you asked | The four limits, and at most 2,000 lines per song. |
+| 2.4 Processor in busy minutes | **Not changed** | Measure first, as suggested below. |
+| 3.1 Menu and settings | **Done**, you asked | Eight lines in the menu while a song plays instead of up to 17, everything else on three pages of the settings. I suggested waiting until after the week. If you install 0.8 now, the week tests the new menu. |
+| 3.2 Shortcuts | **Done** | Names for the special keys, and Control or Option is needed. A shortcut you already have goes on working. |
+| 3.3 Other programs may look in | **Not now** | It changes the signature, and the Spotify permission depends on that. Not worth the risk during the week. Do it if others get the app. |
+| 3.4 Plan and app differ | **Done** for the facts | The finished milestones stay in the plan for now. Moving them is tidying, not a fault. |
+| 3.5 Installing | **Done** | The old version is never deleted if something fails. The certificate is unchanged. |
+| 5 Improvements | **Not now** | New features after your "go". |
+| 6 What to remove | **Done**, except the evidence for the week | That code goes after 30 December. |
+
+Tests now: 280 for the logic, 12 of them with the real LRCLIB, and 99 for the app. All pass. I put 13 of the old faults back into a copy, and the new tests noticed each one.
+
 ## 1. Must be fixed before 1.0.0
 
 Something is in this group if your own work can disappear without a word, or if "1.0.0" would not be true without it.

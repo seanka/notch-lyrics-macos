@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: **your week of normal use has started.** Version 0.7 is in Applications, since 15:20 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Version 0.7 adds the song title and the artist, off until you turn them on. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md), [song title](docs/song-title-results.md).
+Status, 23 December 2026: **your week of normal use has started.** Version 0.7 is in Applications, since 15:20 on the first day. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. The first extra of milestone 5, words that light up as they are sung, is built and installed. In version 0.6, Earlier and Later move the lyrics at once. Version 0.7 adds the song title and the artist, off until you turn them on. Version 0.8 is built and tested, but **not installed**: it fixes what the [review before 1.0.0](docs/review-1.0.md) found, and the [list of changes](CHANGELOG.md) says what is new. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md), [5](docs/milestone-5-results.md), [song title](docs/song-title-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -29,7 +29,7 @@ This replaces something I suggested earlier: album art, and an island that expan
 | 4a | Look, chosen on your screen in milestone 0 | Moulded | Curved inner corners, soft spring when it opens and closes |
 | 4b | One line or two, chosen on your screen in milestone 0 | Two: the current line and the next one, dimmed | The shelf is 48 pt high instead of 28, so it covers more of the window below |
 | 4c | Very small text in fast songs, asked on 23 December | Never below 10 pt, and a shelf up to 440 pt wide instead of 400 | A few phrases change faster than every 0.9 s. Songs with long lines cover 20 pt more on each side. |
-| 4d | Whether the app saves its event log by itself, asked on 23 December | Yes | Once a minute, only on this Mac, deleted after 14 days. The menu turns it off. |
+| 4d | Whether the app saves its event log by itself, asked on 23 December | Yes | Once a minute, only on this Mac, deleted after 14 days. The settings turn it off. |
 | 4e | How words light up, chosen by eye on 23 December | Each word fades to white, with a soft contrast | Unsung words are 72% white, brighter than the next line. You turned down a stronger contrast (50%) and a light that sweeps through each word. |
 | 4f | Earlier and Later, asked for on 23 December because a press seemed to do nothing | A press must have an effect you can see | One press moves the lyrics 0.25 s, at once, also in the middle of a line and while paused. The menu stays open for it. How I understood it: the lyrics move, their speed stays the same. |
 | 4g | Song title and artist, asked for on 23 December, chosen by eye from four looks | A small line in the middle, above the lyrics. While nothing is sung, the shelf does not close but shrinks to the width of the notch and keeps the title. | The shelf is 11 pt higher, and 20 pt stay covered in breaks. Off until you turn it on. |
@@ -60,10 +60,10 @@ Curved inner corners, so the shelf looks as if it grows out of the notch, with a
 | 12 | Text size | 14 pt to start. You choose between 14, 16 and 18 by eye in milestone 1. |
 | 13 | Show/hide shortcut | One global shortcut, chosen by you in milestone 1 |
 | 14 | What LRCLIB is told about the app | Name and version. They also ask for a link or email, so this does not fully meet their request. I will not send your email. |
-| 15 | Listening history | Saved lyrics amount to a list of songs you played, kept only on this Mac. The menu can clear it, and can stop online lookups. The event log has no titles, but the record numbers in it can be looked up, so it is a history too. |
+| 15 | Listening history | Saved lyrics amount to a list of songs you played, kept only on this Mac. The settings can clear it, and can stop online lookups. While "Show lyrics at the notch" is off, nothing is looked up either. The event log has no titles, but the record numbers in it can be looked up, so it is a history too. |
 | 16 | Signing identity | macOS remembers the Spotify permission only if every build is signed by the same identity. Settled in milestone 0: your personal Apple Development certificate, team `GHTUG2YU8H`, valid until 22 December 2027. |
 | 17 | macOS version | Only macOS 27, the version you run |
-| 18 | Source control | A local Git repository with no remote |
+| 18 | Source control | A Git repository on this Mac. There is one on GitHub too, which will be public. `main` is there since 23 December and holds only the first plan. Nothing is pushed without your word. |
 
 ### Only your ears can settle this
 
@@ -133,7 +133,7 @@ With "Show Song Title" on:
 | Spotify does not answer, or briefly looks closed | The line continues for up to 5 s, then hides. The menu says so. |
 | Spotify is buffering | The line stays and does not advance |
 | Playing on another device | Not tested in version 1. If the position jumps around, hidden with the reason. |
-| Permission refused or removed | Hidden. The menu has a button to the right settings page. |
+| Permission refused or removed | Hidden. The menu says so, and the settings have a button to the right page of System Settings. |
 | Spotify closed, Mac asleep or locked | Hidden, and the app stops checking |
 | Reduce Motion is on | Fades only, nothing slides, and the shelf does not grow or shrink |
 | Increase Contrast is on | The next line is 85% white instead of 60%, and unsung words are 75% instead of 72%. The song title is 85% instead of 60%, the artist 75% instead of 50%. |
@@ -147,15 +147,21 @@ With "Show Song Title" on:
   - One press moves 0.25 s, or 0.05 s with Option held. Holding the button repeats it. The menu stays open.
   - At the limit, 30 s for a song and 1 s for a sound output, the button is grey.
   - With the keyboard: up and down to the row, then left for Earlier, right for Later, 0 for zero. VoiceOver treats a row as one control that goes up and down.
-- Text size
-- Highlight words, on or off. Off until you turn it on.
-- Show song title, on or off. Off until you turn it on.
-- Look up new songs online, on or off
-- Clear saved lyrics
-- Open at login. It shows what macOS says, and works only for the copy in Applications.
-- Keep an event log on this Mac, on or off
-- Save event log
+- A line if your corrections cannot be saved or read
+- Settings
 - Quit
+
+While "Show lyrics at the notch" is off, the menu says only that, with Settings and Quit.
+
+### Settings
+
+Since version 0.8, everything you choose once is here and not in the menu, on three pages:
+
+- **General:** show lyrics at the notch, the Spotify permission, the shortcut, open at login, and the version. "Open at login" shows what macOS says, and works only for the copy in Applications.
+- **Lyrics:** text size, highlight words, song title, and Earlier and Later for the present headphones or speakers. Highlight and title are off until you turn them on.
+- **Privacy:** look up new songs online, clear saved lyrics, and the event log.
+
+A new shortcut needs Control or Option. Command alone is refused, because ⌘C as a shortcut would stop copying in every app.
 
 A crowded menu bar can hide this icon behind the notch. The shortcut still works. On your Mac the icon is visible, so the small window planned for milestone 3 was not built.
 
@@ -197,7 +203,7 @@ notch-lyrics/
     SettingsWindow            also asks for the Spotify permission
     StatusMenu, Shortcut, LoginItem
     TimingRow                 Earlier and Later in the menu, which stays open for them
-    EventLog                  recent events in memory, added to a file once a minute
+    EventLog                  adds events to a file once a minute
     Tests                     the app's own code, without a window, Spotify or the network
   scripts/
     install-app.sh            builds, signs and puts the app into Applications
@@ -373,7 +379,7 @@ Done when each of these is ticked. Details are in [docs/milestone-3-results.md](
 
 ### Milestone 4: live with it
 
-Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. At 14:13 version 0.6 followed, and the app was closed for about 7 seconds. At 15:20 you had version 0.7 installed. The app was already closed then, since 14:47 at the latest. Why is still open: a crash would count, quitting it yourself would not. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
+Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. It began with version 0.4. At 12:45 on the first day you had version 0.5 installed, so the app was closed for about a minute. At 14:13 version 0.6 followed, and the app was closed for about 7 seconds. At 15:20 you had version 0.7 installed. The app was already closed then, since 14:47 at the latest. You quit it yourself, and the log shows a normal quit. It does not count as a crash. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
 
 Done when:
 
@@ -387,7 +393,7 @@ It gathers everything still open from milestones 1 to 4. If something looks wron
 
 **Today**
 
-- [ ] Turn on "Open at Login" in the menu.
+- [ ] Turn on "Open at login": in the menu in version 0.7, in the settings from version 0.8 on.
 - [ ] Connect your Bluetooth headphones and press Earlier or Later in their row of the menu until the lines fit. Hold Option for small steps. Write down the value: ______ s. Disconnect and reconnect once: is it still there, and did the speakers keep their own?
 
 **At work, the first days**
