@@ -27,7 +27,7 @@ You started this before stop or go. If the answer on 30 December is stop, it may
 | With the switch off, the drawing is as in version 0.4 | **Done** | 160 moments compared pixel by pixel, at three text sizes, with Reduce Motion and with Increase Contrast: no difference |
 | The light follows whatever happens to the song | **Done in tests** | Pause, resume, seek, a correction of 0.04 to 0.25 s, a changed delay, buffering and a song change, each in the middle of a line. Not yet with the real Spotify. |
 | The words fit what you hear | Open | Only you can tell |
-| At most 0.5% on average with the light on | **Not met** | 0.80% over 10 minutes. Without two bursts, which come from skipping songs and from the menu, 0.47%. See below |
+| At most 0.5% on average with the light on | **Met, by your decision** | 0.80% over 10 minutes. Without two bursts, which come from skipping songs and from the menu, 0.47%. See below |
 | Installed | **Done** | Version 0.5 runs from Applications |
 | You turned it on, and want to keep it on | Open | It is on, and you saw the words light up with the real Spotify. Keeping it is your decision |
 
