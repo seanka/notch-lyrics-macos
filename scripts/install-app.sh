@@ -6,6 +6,9 @@
 set -eu
 cd "$(dirname "$0")/.."
 
+# Whoever builds this with their own certificate changes the team in project.yml, and nothing here.
+team="$(sed -n 's/^ *DEVELOPMENT_TEAM: *\([A-Z0-9]\{10\}\) *$/\1/p' project.yml | head -n 1)"
+
 folder=/Applications
 if [ "${1:-}" = "--into" ]; then folder="$2"; fi
 app="$folder/Notch Lyrics.app"
@@ -15,9 +18,11 @@ fail() {
   exit 1
 }
 
+[ -n "$team" ] || fail "There is no team ID in project.yml. Nothing was changed."
+
 # Only an app with our identifier and our signature is ours.
 is_ours() {
-  codesign --verify --strict -R '=identifier "dev.notchlyrics.app" and anchor apple generic and certificate leaf[subject.OU] = "GHTUG2YU8H"' "$1" 2>/dev/null
+  codesign --verify --strict -R "=identifier \"dev.notchlyrics.app\" and anchor apple generic and certificate leaf[subject.OU] = \"$team\"" "$1" 2>/dev/null
 }
 
 is_open() { pgrep -x NotchLyrics >/dev/null; }
@@ -40,11 +45,16 @@ next="$(mktemp -d "$folder/.notch-lyrics.XXXXXX")"
 trap 'rm -rf "$next"' EXIT
 ditto "$built" "$next/new.app"
 is_ours "$next/new.app" || fail "The copy is damaged. Nothing was changed."
-if [ -e "$app" ]; then mv "$app" "$next/old.app"; fi
+# From here on, that folder may hold the only copy of the old version, so it is not thrown away if something goes wrong.
+trap - EXIT
+if [ -e "$app" ]; then mv "$app" "$next/old.app" || { rm -rf "$next/new.app"; rmdir "$next"; fail "Could not replace \"$app\". Nothing was changed."; }; fi
 if ! mv "$next/new.app" "$app"; then
-  if [ -e "$next/old.app" ]; then mv "$next/old.app" "$app"; fi
+  if [ ! -e "$next/old.app" ]; then rm -rf "$next"; fail "Could not put the app into \"$folder\"."; fi
+  mv "$next/old.app" "$app" || fail "Could not put the new version into \"$folder\", nor the old one back. The old one is at \"$next/old.app\"."
+  rm -rf "$next"
   fail "Could not put the app into \"$folder\". The version before is still there."
 fi
+rm -rf "$next"
 # Once more, because macOS may have noticed the new build only after build-app.sh was done.
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$built" >/dev/null 2>&1 || true
 rm -rf "$built"
