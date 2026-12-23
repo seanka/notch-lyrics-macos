@@ -27,7 +27,7 @@ None of these can be true before the week is over, so none is ticked.
 | **Summary of the week** | `LogCheck` lists every run and how it ended, hidden time by reason, failed readings, late line changes, visits to full-screen apps and movements per hour. |
 | **Install script** | Builds, signs and copies the app into Applications. It refuses if the app is open, if something it did not sign is in the way, or if the new build has the wrong signature. |
 
-**What the log holds:** times, names of apps that use the microphone, names of your sound outputs, and LRCLIB record numbers. No titles and no lyrics, but a record number can be looked up. Version 0.3 also noted which app was in front when you changed desktops. I found that after I had asked you, so 0.4 no longer does it. Your saved log from this morning still has those names.
+**What the log holds:** times, names of apps that use the microphone, names of your sound outputs, and LRCLIB record numbers. No titles and no lyrics, but a record number can be looked up. Version 0.3 also noted which app was in front when you changed desktops. I found that after I had asked you, so 0.4 no longer does it. Your saved log from this morning has none, because you did not change desktops.
 
 ## The text and the shelf
 
