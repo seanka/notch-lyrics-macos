@@ -1,0 +1,77 @@
+name: NotchLyrics
+
+options:
+  bundleIdPrefix: dev.notchlyrics
+  deploymentTarget:
+    macOS: "27.0"
+  createIntermediateGroups: true
+
+packages:
+  LyricsCore:
+    path: Packages/LyricsCore
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    # macOS remembers the Spotify permission by signing identity and bundle ID, so both are fixed here.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: Apple Development
+    DEVELOPMENT_TEAM: GHTUG2YU8H
+    ENABLE_HARDENED_RUNTIME: NO
+    ENABLE_APP_SANDBOX: NO
+
+targets:
+  NotchLyrics:
+    type: application
+    platform: macOS
+    sources: App/Sources
+    dependencies:
+      - package: LyricsCore
+        products: [LyricsCore, LyricsLibrary]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.notchlyrics.app
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        GENERATE_INFOPLIST_FILE: NO
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Notch Lyrics
+        CFBundleShortVersionString: "0.8"
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        NSAppleEventsUsageDescription: Notch Lyrics reads which song is playing in Spotify and how far along it is. It never controls playback.
+
+  # Runs without a window, Spotify, the network or the user's files. Started by scripts/test-app.sh.
+  NotchLyricsTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - App/Tests
+      - path: App/Sources
+        excludes: [NotchLyricsApp.swift]
+    dependencies:
+      - package: LyricsCore
+        products: [LyricsCore, LyricsLibrary]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.notchlyrics.tests
+        SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+        GENERATE_INFOPLIST_FILE: YES
+        # Signed for this Mac only, so the tests also run while the screen is locked.
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+
+schemes:
+  NotchLyrics:
+    build:
+      targets:
+        NotchLyrics: all
+  NotchLyricsTests:
+    build:
+      targets:
+        NotchLyricsTests: [test]
+    test:
+      targets:
+        - name: NotchLyricsTests
+          parallelizable: true
