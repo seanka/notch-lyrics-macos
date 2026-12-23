@@ -52,6 +52,26 @@ struct LRCParserTests {
         #expect(lyrics.lines[0].text == "paper boat [echo]")
     }
 
+    @Test func keepsWhatOnlyLooksLikeATime() {
+        let lyrics = LRCParser.parse("""
+        [00:01.00] <00:01.2345> paper <3 boat <00:02.5>s<
+        [00:02.] no
+        [0002:01] no
+        [00:003] no
+        [00:04.00 no
+        [offset:+1000] no
+        [00:05.00] yes
+        """)
+        #expect(lyrics.lines.map(\.startMS) == [1000, 5000])
+        #expect(lyrics.lines.map(\.text) == ["<00:01.2345> paper <3 boat s<", "yes"])
+    }
+
+    /// Searching for "a digit" once found these too, and then turning them into a number stopped the app.
+    @Test func skipsTimesInOtherDigits() {
+        let lyrics = LRCParser.parse("[٠٠:٠١.٠٠] a\n[offset:٥٠٠]\n[00:02.00] <٠٠:٠٢.٠٠> b")
+        #expect(lyrics.lines == [LyricLine(startMS: 2000, text: "<٠٠:٠٢.٠٠> b")])
+    }
+
     @Test func textWithoutAnyTimesGivesNoLines() {
         #expect(LRCParser.parse("").lines.isEmpty)
         #expect(LRCParser.parse("just\nplain words").lines.isEmpty)

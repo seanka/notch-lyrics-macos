@@ -17,6 +17,10 @@ public struct CleanTitle: Equatable, Sendable {
 /// Text in brackets or after a dash usually names a version, and versions have to match. Only a few endings are
 /// known to change nothing: a remaster, a guest, the film a song is from, and "Single Version".
 public enum TitleCleaner {
+    nonisolated(unsafe) private static let dash = /(?:^|\s+)[-‐‑‒–—―]\s+/
+    nonisolated(unsafe) private static let guestsAtEnd = /\s(?:feat\.?|ft\.|featuring)\s+(.+)$/.ignoresCase()
+    nonisolated(unsafe) private static let guestsAtStart = /^\s*(?:feat\.?|ft\.?|featuring)\s*/.ignoresCase()
+
     public static func clean(_ title: String) -> CleanTitle {
         var kept: [String] = []
         var versionWords: [String] = []
@@ -80,7 +84,7 @@ public enum TitleCleaner {
                 if song.allSatisfy(\.isWhitespace), !afterDash { song += piece.text } else { notes.append(piece.text) }
                 continue
             }
-            let runs = piece.text.split(separator: /(?:^|\s+)[-‐‑‒–—―]\s+/, omittingEmptySubsequences: false)
+            let runs = piece.text.split(separator: dash, omittingEmptySubsequences: false)
             for (index, run) in runs.enumerated() {
                 if index > 0, !song.allSatisfy(\.isWhitespace) { afterDash = true }
                 guard !run.allSatisfy(\.isWhitespace) else { continue }
@@ -91,7 +95,7 @@ public enum TitleCleaner {
     }
 
     private static func splitGuests(_ text: String) -> (text: String, guests: Set<String>) {
-        guard let match = text.firstMatch(of: /\s(?:feat\.?|ft\.|featuring)\s+(.+)$/.ignoresCase()) else { return (text, []) }
+        guard let match = text.firstMatch(of: guestsAtEnd) else { return (text, []) }
         return (String(text[..<match.range.lowerBound]), ArtistMatch.names(in: String(match.1)))
     }
 
@@ -100,7 +104,7 @@ public enum TitleCleaner {
         guard let first = words.first else { return .harmless }
         if VersionWords.all.isDisjoint(with: words) {
             if ["feat", "ft", "featuring"].contains(first) {
-                let names = note.replacing(/^\s*(?:feat\.?|ft\.?|featuring)\s*/.ignoresCase(), with: "", maxReplacements: 1)
+                let names = note.replacing(guestsAtStart, with: "", maxReplacements: 1)
                 return .guests(ArtistMatch.names(in: names))
             }
             if first == "from", words.count > 1 { return .harmless }

@@ -114,7 +114,8 @@ struct LyricsProfile: Sendable {
         text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
             .split { !$0.isLetter && !$0.isNumber && !"'’".contains($0) }
             .flatMap { word -> [String] in
-                word.contains { $0.unicodeScalars.first!.properties.isIdeographic }
+                // Looking up the property is slow, and no letter before these has it.
+                word.contains { $0.unicodeScalars.first!.value >= 0x2E80 && $0.unicodeScalars.first!.properties.isIdeographic }
                     ? word.map { String($0) }
                     : [String(word.filter { !"'’".contains($0) })]
             }

@@ -12,17 +12,16 @@ public enum LRCParser {
         for rawLine in source.split(whereSeparator: \.isNewline) {
             var rest = rawLine.drop { $0.isWhitespace || $0 == "\u{FEFF}" }
 
-            // Looking first saves most of the time, because trying a regular expression on every line is slow.
-            if rest.prefix(7).lowercased() == "[offset", let match = rest.wholeMatch(of: /\[offset:\s*([+-]?\d{1,7})\s*\]\s*/.ignoresCase()) {
-                offsetMS = Int(match.1) ?? 0
+            if let offset = offset(in: rest) {
+                offsetMS = offset
                 continue
             }
 
             // A repeated line, such as a chorus, can carry several time stamps.
             var starts: [Int] = []
-            while let match = rest.prefixMatch(of: /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]\s*/) {
-                starts.append(milliseconds(minutes: match.1, seconds: match.2, fraction: match.3))
-                rest = rest[match.range.upperBound...]
+            while let stamp = timeStamp(atStartOf: rest, between: "[", and: "]") {
+                starts.append(stamp.milliseconds)
+                rest = stamp.rest.drop(while: \.isWhitespace)
             }
             guard !starts.isEmpty else { continue }
 
@@ -37,15 +36,60 @@ public enum LRCParser {
         return SyncedLyrics(timing: .lines, unordered: lines)
     }
 
-    private static func milliseconds(minutes: Substring, seconds: Substring, fraction: Substring?) -> Int {
-        let digits = (fraction.map(String.init) ?? "").padding(toLength: 3, withPad: "0", startingAt: 0)
-        return Int(minutes)! * 60_000 + Int(seconds)! * 1000 + Int(digits)!
+    /// Reads `[offset: +250]`, which has to be the whole line.
+    private static func offset(in line: Substring) -> Int? {
+        guard line.first == "[", line.prefix(8).lowercased() == "[offset:" else { return nil }
+        let value = line.dropFirst(8).trimmingCharacters(in: .whitespaces)
+        guard value.last == "]" else { return nil }
+        let number = value.dropLast().trimmingCharacters(in: .whitespaces)
+        return number.drop { "+-".contains($0) }.count <= 7 ? Int(number) : nil
+    }
+
+    /// Reads `[1:02]`, `[01:02.34]`, `[01:02:34]` and `[001:02.345]`, or the same between other brackets.
+    ///
+    /// By hand, because a search opens some twenty records of sixty lines, and regular expressions took half of that time.
+    private static func timeStamp(atStartOf text: Substring, between open: Unicode.Scalar, and close: Unicode.Scalar)
+        -> (milliseconds: Int, rest: Substring)? {
+        let bytes = text.utf8
+        var index = bytes.startIndex
+
+        func skip(_ allowed: Unicode.Scalar...) -> Bool {
+            guard index < bytes.endIndex, allowed.contains(Unicode.Scalar(bytes[index])) else { return false }
+            index = bytes.index(after: index)
+            return true
+        }
+        func number(upTo most: Int) -> (value: Int, digits: Int)? {
+            var (value, digits) = (0, 0)
+            while digits < most, index < bytes.endIndex, case let byte = bytes[index], (48...57).contains(byte) {
+                value = value * 10 + Int(byte - 48)
+                digits += 1
+                index = bytes.index(after: index)
+            }
+            return digits > 0 ? (value, digits) : nil
+        }
+
+        guard skip(open), let minutes = number(upTo: 3), skip(":"), let seconds = number(upTo: 2) else { return nil }
+        var milliseconds = minutes.value * 60_000 + seconds.value * 1000
+        if skip(".", ":") {
+            guard let fraction = number(upTo: 3) else { return nil }
+            milliseconds += fraction.value * [100, 10, 1][fraction.digits - 1]
+        }
+        return skip(close) ? (milliseconds, text[index...]) : nil
     }
 
     /// Removes the word times that some files put inside a line, as in `<00:12.34>`.
     private static func cleaned(_ text: Substring) -> String {
-        (text.contains("<") ? text.replacing(/<\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?>/, with: "") : text)
-            .split(whereSeparator: \.isWhitespace)
-            .joined(separator: " ")
+        var kept = ""
+        var rest = text
+        while let bracket = rest.firstIndex(of: "<") {
+            kept += rest[..<bracket]
+            if let stamp = timeStamp(atStartOf: rest[bracket...], between: "<", and: ">") {
+                rest = stamp.rest
+            } else {
+                kept += "<"
+                rest = rest[rest.index(after: bracket)...]
+            }
+        }
+        return (kept + rest).split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
 }

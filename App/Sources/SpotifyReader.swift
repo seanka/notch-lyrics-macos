@@ -30,6 +30,8 @@ nonisolated protocol MusicPlayer: Sendable {
 actor SpotifyReader: MusicPlayer {
     private let queue = DispatchSerialQueue(label: "spotify-reader", qos: .userInitiated)
     nonisolated var unownedExecutor: UnownedSerialExecutor { queue.asUnownedSerialExecutor() }
+    private var check = SongCheck()
+    private var checkedProcess: pid_t?
 
     /// Shows the macOS permission dialog if the user has not answered it before, and waits for the answer.
     func askPermission(_ process: pid_t) -> Int {
@@ -38,61 +40,63 @@ actor SpotifyReader: MusicPlayer {
     }
 
     func reading(from process: pid_t) throws(SpotifyFailure) -> PlaybackReading {
-        let target = NSAppleEventDescriptor(processIdentifier: process)
-        let first = ProcessInfo.processInfo.systemUptime
-        guard let before = try trackID(target) else {
-            return PlaybackReading(trackID: "", state: .stopped, position: 0, askedAt: first,
-                                   answeredAt: ProcessInfo.processInfo.systemUptime)
-        }
+        if process != checkedProcess { (check, checkedProcess) = (SongCheck(), process) }
+        let now = { ProcessInfo.processInfo.systemUptime }
+        let started = now()
 
-        // State and position have to come from the same moment, so they are read in one event.
-        let askedAt = ProcessInfo.processInfo.systemUptime
-        let player = try get(property("pALL"), from: target)
-        let answeredAt = ProcessInfo.processInfo.systemUptime
-
-        guard try trackID(target) == before else { throw .trackChanged }
-        guard let state = player.forKeyword(code("pPlS")), let position = player.forKeyword(code("pPos")) else {
-            throw .refused(0)
+        let outcome = try check.read(
+            song: { () throws(SpotifyFailure) in try trackID(process) },
+            // State and position have to come from the same moment, so they are read in one event.
+            position: { () throws(SpotifyFailure) in try get(property("pALL"), from: process) }, now: now
+        )
+        switch outcome {
+        case .changed: throw .trackChanged
+        case .nothingLoaded:
+            return PlaybackReading(trackID: "", state: .stopped, position: 0, askedAt: started, answeredAt: now())
+        case .fits(let trackID, let player, let askedAt, let answeredAt):
+            guard let state = player.forKeyword(code("pPlS")), let position = player.forKeyword(code("pPos")) else {
+                throw .refused(0)
+            }
+            let playerState: PlaybackReading.State = switch state.enumCodeValue {
+            case code("kPSP"): .playing
+            case code("kPSp"): .paused
+            default: .stopped
+            }
+            return PlaybackReading(trackID: trackID, state: playerState, position: position.doubleValue,
+                                   askedAt: askedAt, answeredAt: answeredAt)
         }
-        let playerState: PlaybackReading.State = switch state.enumCodeValue {
-        case code("kPSP"): .playing
-        case code("kPSp"): .paused
-        default: .stopped
-        }
-        return PlaybackReading(trackID: before, state: playerState, position: position.doubleValue,
-                               askedAt: askedAt, answeredAt: answeredAt)
     }
 
     func track(from process: pid_t) throws(SpotifyFailure) -> Track? {
-        let target = NSAppleEventDescriptor(processIdentifier: process)
-        guard let id = try trackID(target) else { return nil }
+        guard let id = try trackID(process) else { return nil }
         let current = property("pTrk")
         // Spotify refuses to return all track properties in one event.
         let track = Track(
             id: id,
-            title: try get(property("pnam", of: current), from: target).stringValue ?? "",
-            artist: try get(property("pArt", of: current), from: target).stringValue ?? "",
-            album: try get(property("pAlb", of: current), from: target).stringValue ?? "",
-            durationMS: Int(try get(property("pDur", of: current), from: target).int32Value)
+            title: try get(property("pnam", of: current), from: process).stringValue ?? "",
+            artist: try get(property("pArt", of: current), from: process).stringValue ?? "",
+            album: try get(property("pAlb", of: current), from: process).stringValue ?? "",
+            durationMS: Int(try get(property("pDur", of: current), from: process).int32Value)
         )
-        guard try trackID(target) == id else { throw .trackChanged }
+        guard try trackID(process) == id else { throw .trackChanged }
         return track
     }
 
     // MARK: Apple Events
 
-    private func trackID(_ target: NSAppleEventDescriptor) throws(SpotifyFailure) -> String? {
+    private func trackID(_ process: pid_t) throws(SpotifyFailure) -> String? {
         do {
-            return try get(property("ID  ", of: property("pTrk")), from: target).stringValue
+            return try get(property("ID  ", of: property("pTrk")), from: process).stringValue
         } catch .refused(-1728) {
             return nil  // "No such object": nothing is loaded.
         }
     }
 
     private func get(_ object: NSAppleEventDescriptor,
-                     from target: NSAppleEventDescriptor) throws(SpotifyFailure) -> NSAppleEventDescriptor {
+                     from process: pid_t) throws(SpotifyFailure) -> NSAppleEventDescriptor {
         let event = NSAppleEventDescriptor(
-            eventClass: code("core"), eventID: code("getd"), targetDescriptor: target,
+            eventClass: code("core"), eventID: code("getd"),
+            targetDescriptor: NSAppleEventDescriptor(processIdentifier: process),
             returnID: AEReturnID(kAutoGenerateReturnID), transactionID: AETransactionID(kAnyTransactionID)
         )
         event.setParam(object, forKeyword: keyDirectObject)

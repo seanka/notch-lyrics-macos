@@ -51,6 +51,8 @@ final class Engine {
     @ObservationIgnored private var songOnScreen: String?
     @ObservationIgnored private var lookup: Task<Void, Never>?
     @ObservationIgnored private var nextChange: Task<Void, Never>?
+    /// What `nextChange` waits for.
+    @ObservationIgnored private var changePlannedAt: Double?
     /// The latest change was given to Core Animation in advance and takes effect at this time.
     @ObservationIgnored private var handedOverUntil = -Double.infinity
     @ObservationIgnored private var pointer: (any DispatchSourceTimer)?
@@ -443,7 +445,10 @@ final class Engine {
     }
 
     private func plan(_ change: Double?) {
+        // Most readings change nothing.
+        guard change != changePlannedAt else { return }
         nextChange?.cancel()
+        changePlannedAt = change
         guard let change else { return }
         nextChange = Task {
             // Repeated, because the Mac may have slept meanwhile, which this clock does not count.
@@ -452,6 +457,7 @@ final class Engine {
                 try? await Task.sleep(for: .seconds(change - Self.headStart - Self.now), tolerance: .zero)
                 if Task.isCancelled { return }
             }
+            changePlannedAt = nil
             let index = display.cue?.index
             handedOverUntil = change
             present(at: change)

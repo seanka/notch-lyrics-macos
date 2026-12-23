@@ -54,6 +54,11 @@ public enum Letters: String, Codable, Sendable {
 enum ArtistMatch {
     case exact, oneOfSeveral, none
 
+    // Patterns are kept, here and in the other files, because Swift translates one again each time it is written in
+    // running code. Nothing changes them after that, so sharing them is safe.
+    nonisolated(unsafe) private static let separators =
+        /\s*[,&+\/;•·|×、，()（）]\s*|\s+(?:x|and|with|vs\.?|feat\.?|ft\.?|featuring)\s+/.ignoresCase()
+
     init(_ a: String, _ b: String) {
         let (first, second) = (Self.key(a[...]), Self.key(b[...]))
         if first == second {
@@ -69,7 +74,7 @@ enum ArtistMatch {
     static func names(in text: String) -> Set<String> {
         var parts: [Range<String.Index>] = []
         var start = text.startIndex
-        for separator in text.ranges(of: /\s*[,&+\/;•·|×、，()（）]\s*|\s+(?:x|and|with|vs\.?|feat\.?|ft\.?|featuring)\s+/.ignoresCase()) {
+        for separator in text.ranges(of: separators) {
             parts.append(start..<separator.lowerBound)
             start = separator.upperBound
         }

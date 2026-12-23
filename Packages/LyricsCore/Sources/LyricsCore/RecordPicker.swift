@@ -190,8 +190,10 @@ public struct RecordPicker: Sendable {
         return late > Self.mayGoOnFor ? .goesOnAfterTheSong(late) : nil
     }
 
+    nonisolated(unsafe) private static let kindOfAlbum = /\s+-\s+(?:EP|Single)\s*$/.ignoresCase()
+
     private static func albumKey(_ album: String) -> String {
-        NameKey.of(album.replacing(/\s+-\s+(?:EP|Single)\s*$/.ignoresCase(), with: ""))
+        NameKey.of(album.replacing(kindOfAlbum, with: ""))
     }
 
     // MARK: Several records

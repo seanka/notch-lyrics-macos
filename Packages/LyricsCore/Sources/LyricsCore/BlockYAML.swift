@@ -184,9 +184,11 @@ private struct Reader {
         throw unrecognised(at: next - 1)
     }
 
+    nonisolated(unsafe) private static let blockHeader = /([|>])([1-9])?([+-])?([1-9])?/
+
     /// Text introduced by "|" (keep the lines) or ">" (fold them).
     private mutating func blockText(header: Substring, keyIndent: Int) throws(LyricsfileError) -> String {
-        guard let match = header.wholeMatch(of: /([|>])([1-9])?([+-])?([1-9])?/) else {
+        guard let match = header.wholeMatch(of: Self.blockHeader) else {
             throw unrecognised(at: next - 1)
         }
         var body: [Substring] = []
