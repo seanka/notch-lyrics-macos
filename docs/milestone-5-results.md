@@ -27,7 +27,7 @@ You started this before stop or go. If the answer on 30 December is stop, it may
 | With the switch off, the drawing is as in version 0.4 | **Done** | 160 moments compared pixel by pixel, at three text sizes, with Reduce Motion and with Increase Contrast: no difference |
 | The light follows whatever happens to the song | **Done in tests** | Pause, resume, seek, a correction of 0.04 to 0.25 s, a changed delay, buffering and a song change, each in the middle of a line. Not yet with the real Spotify. |
 | The words fit what you hear | Open | Only you can tell |
-| At most 0.5% on average with the light on | **Not met** | 0.80% over 10 minutes. Without two bursts, whose cause is not known yet, 0.47%. See below |
+| At most 0.5% on average with the light on | **Not met** | 0.80% over 10 minutes. Without two bursts, which come from skipping songs and from the menu, 0.47%. See below |
 | Installed | **Done** | Version 0.5 runs from Applications |
 | You turned it on, and want to keep it on | Open | It is on, and you saw the words light up with the real Spotify. Keeping it is your decision |
 
@@ -42,7 +42,12 @@ You started this before stop or go. If the answer on 30 December is stop, it may
 | Second burst, 13:13:22 to 13:14:02 | 41 s | 2.8% |
 | Everything else | 8 min 47 s | 0.47% |
 
-I split off the bursts after seeing the numbers, so the 0.47% explains the result but does not replace it. Each burst took more than 1 s of processor time. The light needs about 0.1 ms per line, so it cannot be the cause by itself. In milestone 3, opening the settings for 8 s also cost about 1 s. Whether that is what happened here is not known.
+I split off the bursts after seeing the numbers, so the 0.47% explains the result but does not replace it. Each burst took more than 1 s of processor time. The light needs about 0.1 ms per line, so it cannot be the cause by itself. With your permission I read the event log from 13:08 to 13:15. It shows what happened in both:
+
+- **First burst: five songs in 36 s.** Each one was looked up, and three of them have no word timing. Looking up one song takes 0.03 to 0.09 s on a fast core of the processor, and 0.12 to 0.21 s on a slow one. The rest of the burst I did not measure separately.
+- **Second burst: five timing steps for one song in 16 s.** They can only be made in the menu, and opening the menu costs about 0.1 s or more each time, as in milestone 3.
+
+Neither comes from the light, and both cost the same with the switch off. Looking at the desktop you switch to costs 0.3 ms, so that is not it either.
 
 A first try the same day does not count: the screen went off after 190 s. Until then it was 0.45%. With the screen off, the app used 0.01%.
 
@@ -87,7 +92,8 @@ While Spotify buffers, the app took the stand-still for a small seek, again and 
 
 ## Worth knowing
 
-- You noticed that many of your songs have no word timing. If the first match has none, the app already searches LRCLIB for another version that does. In a chart of 47 songs in milestone 2, 11 had none. How many of yours have none is not counted yet.
+- You noticed that many of your songs have no word timing. If the first match has none, the app already searches LRCLIB for another version that does. In a chart of 47 songs in milestone 2, 11 had none. Of the six songs in the log between 13:08 and 13:15, two had word timing, three had times for lines only, and one was not found. That is too few to say how it is for all your music.
+- One of the two songs with word timing you moved 0.3 s earlier. So its words came too late for you at first. The timing of the sound output may be the reason, if other songs need the same.
 - In very fast songs, words light up faster than 0.18 s apart. In Rap God that is more than half of them, so it looks more like a wave.
 - After a correction under 0.25 s, a word that is lit stays lit. The light waits instead of going back.
 - Version 0.5 is on this branch only. Installing from the branch of milestone 4 would bring back version 0.4. That is also the way back, if you want it: quit the app, then run `scripts/install-app.sh` there.

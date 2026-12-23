@@ -413,7 +413,7 @@ Done when each of these is ticked. Details are in [docs/milestone-5-results.md](
 - [x] With the switch off, the drawing is the same as in version 0.4. **Yes, compared pixel by pixel at 160 moments.**
 - [x] The light follows pauses, resumes, seeks, corrections, a changed delay and a song change in the middle of a line. **Yes, in automatic tests. Not yet with the real Spotify.**
 - [ ] The words fit what you hear, in songs you know. **Only you can tell. By ear, word timing is confirmed on three songs.**
-- [ ] The app stays within 0.5% on average with the light on. **Not met: 0.80% over 10 minutes on 23 December. Half of it is two bursts of 40 s, whose cause is not known yet. The other 8 min 47 s gave 0.47%.**
+- [ ] The app stays within 0.5% on average with the light on. **Not met: 0.80% over 10 minutes on 23 December. Half of it is two bursts of 40 s: five new songs in a row, and five timing steps in the menu. The other 8 min 47 s gave 0.47%. Whether that counts as met is your decision.**
 - [x] It is installed. **Yes, version 0.5 since 23 December, 12:45, with the switch off.**
 - [ ] You turned it on, and want to keep it on. **It is on since 23 December, and the words light up. You noticed that many of your songs have no word timing.**
 
