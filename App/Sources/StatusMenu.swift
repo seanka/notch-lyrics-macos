@@ -1,15 +1,21 @@
 import AppKit
+import LyricsLibrary
 
 /// The icon in the menu bar and its menu.
 final class StatusMenu: NSObject, NSMenuDelegate {
     var openSettings: () -> Void = {}
 
     private let engine: Engine
-    private let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+    private var item: NSStatusItem?
 
     init(engine: Engine) {
         self.engine = engine
-        super.init()
+    }
+
+    /// Puts the icon in the menu bar.
+    func show() {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        self.item = item
         item.autosaveName = "NotchLyrics"
         item.button?.image = NSImage(systemSymbolName: "text.quote", accessibilityDescription: "Notch Lyrics")
         let menu = NSMenu()
@@ -22,7 +28,8 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         add(to: menu, engine.drawsAtNotch ? engine.display.statusText : "Off. Turn on in Settings.")
-        if engine.display.cue != nil, engine.isUnsure { add(to: menu, "The timing may be wrong") }
+        if engine.display.cue != nil, engine.found?.isUnsure == true { add(to: menu, "The timing may be wrong") }
+        if engine.found == nil, let why = engine.explanation { add(to: menu, why.prefix(1).uppercased() + why.dropFirst()) }
         menu.addItem(.separator())
 
         let hide = add(to: menu, engine.state.isHiddenByUser ? "Show Lyrics" : "Hide Lyrics", #selector(toggleHidden))
@@ -31,6 +38,7 @@ final class StatusMenu: NSObject, NSMenuDelegate {
             hide.keyEquivalentModifierMask = shortcut.flags
         }
         menu.addItem(.separator())
+        addSongItems(to: menu)
 
         if let output = engine.output {
             add(to: menu, "\(output.name): \(delayText(engine.state.delay))")
@@ -46,10 +54,42 @@ final class StatusMenu: NSObject, NSMenuDelegate {
         }
         add(to: menu, "Text Size").submenu = sizes
         menu.items.last?.isEnabled = true
+        add(to: menu, "Look Up New Songs Online", #selector(toggleLookups)).state = engine.looksUpOnline ? .on : .off
+        add(to: menu, "Clear Saved Lyrics…", #selector(clear))
         add(to: menu, "Settings…", #selector(settings))
         menu.addItem(.separator())
         add(to: menu, "Save Event Log", #selector(saveLog))
         add(to: menu, "Quit Notch Lyrics", #selector(quit))
+    }
+
+    /// What can be corrected in the song that is playing.
+    private func addSongItems(to menu: NSMenu) {
+        let before = menu.numberOfItems
+        defer { if menu.numberOfItems > before { menu.addItem(.separator()) } }
+
+        if engine.state.lyrics == .hiddenForSong {
+            add(to: menu, "Show Lyrics for This Song", #selector(ownChoice))
+            return
+        }
+        guard engine.found != nil || engine.state.lyrics == .instrumental else { return }
+
+        switch engine.wrongLyrics {
+        case .ready:
+            add(to: menu, "Wrong Lyrics", #selector(wrongLyrics)).toolTip = engine.explanation.map { "Chosen because: \($0)" }
+        case .searching:
+            add(to: menu, "Looking for Other Lyrics")
+        case .noneLeft:
+            add(to: menu, "No other lyrics fit this song")
+            if engine.found != nil { add(to: menu, "Hide Lyrics for This Song", #selector(hideSong)) }
+        case .failed:
+            add(to: menu, engine.looksUpOnline ? "Could not reach the lyrics service" : "Other lyrics need online lookup")
+            add(to: menu, "Wrong Lyrics", #selector(wrongLyrics))
+        }
+        guard let found = engine.found else { return }
+        if found.isUsersChoice { add(to: menu, "Back to the App's Choice", #selector(ownChoice)) }
+        add(to: menu, "This song: \(delayText(found.shift, digits: 1))")
+        add(to: menu, "Lyrics Earlier in This Song", #selector(earlierInSong))
+        add(to: menu, "Lyrics Later in This Song", #selector(laterInSong))
     }
 
     /// Without an action, the item only tells something.
@@ -65,11 +105,44 @@ final class StatusMenu: NSObject, NSMenuDelegate {
     @objc private func toggleHidden() { engine.toggleHidden() }
     @objc private func earlier() { engine.moveLyrics(by: -Engine.delayStep) }
     @objc private func later() { engine.moveLyrics(by: Engine.delayStep) }
+    @objc private func wrongLyrics() { engine.showOtherLyrics() }
+    @objc private func hideSong() { engine.hideLyricsForSong() }
+    @objc private func ownChoice() { engine.useOwnChoice() }
+    @objc private func earlierInSong() { engine.moveLyricsInSong(by: -LyricsService.shiftStep) }
+    @objc private func laterInSong() { engine.moveLyricsInSong(by: LyricsService.shiftStep) }
+    @objc private func toggleLookups() { engine.setLooksUpOnline(!engine.looksUpOnline) }
     @objc private func settings() { openSettings() }
     @objc private func quit() { NSApp.terminate(nil) }
 
     @objc private func changeTextSize(_ sender: NSMenuItem) {
         if let size = Preferences.TextSize(rawValue: sender.tag) { engine.setTextSize(size) }
+    }
+
+    @objc private func clear() {
+        Task {
+            let saved = await engine.savedCounts()
+            let alert = Self.clearQuestion(songs: saved.songs, corrections: saved.corrections)
+            NSApp.activate()
+            guard alert.runModal() == .alertFirstButtonReturn else { return }
+            do {
+                try await engine.clearSavedLyrics(corrections: alert.suppressionButton?.state == .on)
+            } catch {
+                NSAlert(error: error).runModal()
+            }
+        }
+    }
+
+    static func clearQuestion(songs: Int, corrections: Int) -> NSAlert {
+        let alert = NSAlert()
+        alert.messageText = "Delete the saved lyrics of \(songs) song\(songs == 1 ? "" : "s")?"
+        alert.informativeText = "They are a list of what you have played. Each song is looked up again the next time it plays."
+        alert.addButton(withTitle: "Delete").hasDestructiveAction = true
+        alert.addButton(withTitle: "Cancel")
+        if corrections > 0 {
+            alert.showsSuppressionButton = true
+            alert.suppressionButton?.title = "Also delete my corrections for \(corrections) song\(corrections == 1 ? "" : "s")"
+        }
+        return alert
     }
 
     @objc private func saveLog() {

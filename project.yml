@@ -27,6 +27,7 @@ targets:
     sources: App/Sources
     dependencies:
       - package: LyricsCore
+        products: [LyricsCore, LyricsLibrary]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.notchlyrics.app
@@ -36,7 +37,7 @@ targets:
       path: App/Info.plist
       properties:
         CFBundleDisplayName: Notch Lyrics
-        CFBundleShortVersionString: "0.1"
+        CFBundleShortVersionString: "0.2"
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         NSAppleEventsUsageDescription: Notch Lyrics reads which song is playing in Spotify and how far along it is. It never controls playback.

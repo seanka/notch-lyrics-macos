@@ -16,6 +16,11 @@ enum Preferences {
         set { store.set(newValue, forKey: "drawsAtNotch") }
     }
 
+    static var looksUpOnline: Bool {
+        get { store.object(forKey: "looksUpOnline") as? Bool ?? true }
+        set { store.set(newValue, forKey: "looksUpOnline") }
+    }
+
     static var textSize: TextSize {
         get { TextSize(rawValue: store.integer(forKey: "textSize")) ?? .small }
         set { store.set(newValue.rawValue, forKey: "textSize") }

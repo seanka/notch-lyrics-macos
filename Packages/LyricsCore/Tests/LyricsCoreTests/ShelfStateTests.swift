@@ -37,6 +37,18 @@ struct ShelfStateTests {
         #expect(abs(shelf.display(at: 0).changesAt! - 0.65) < 1e-9)
     }
 
+    @Test func theShiftOfASongAddsToTheSoundDelayAndEndsWithTheSong() {
+        var shelf = playing()
+        shelf.handle(.delay(0.2), at: 0)
+        shelf.handle(.shift(-0.5, trackID: song), at: 0)
+        #expect(abs(shelf.display(at: 0).changesAt! - 0.55) < 1e-9)
+        shelf.handle(.shift(3, trackID: "spotify:track:late"), at: 0)
+        #expect(shelf.shift == -0.5)
+        shelf.handle(.reading(PlaybackReading(trackID: "spotify:track:b", state: .playing, position: 0, askedAt: 1, answeredAt: 1)), at: 1)
+        #expect(shelf.shift == 0)
+        #expect(shelf.delay == 0.2)
+    }
+
     @Test func microphoneHidesAtOnceAndForAWhileAfter() {
         var shelf = playing()
         shelf.handle(.microphone(inUse: true), at: 1)
@@ -76,7 +88,7 @@ struct ShelfStateTests {
 
     @Test(arguments: [
         (ShelfState.Lyrics.instrumental, ShelfState.Reason.instrumental), (.notSynced, .notSynced),
-        (.notFound, .notFound), (.lookupFailed, .lookupFailed),
+        (.notFound, .notFound), (.lookupFailed, .lookupFailed), (.lookupsOff, .lookupsOff), (.hiddenForSong, .hiddenForSong),
     ])
     func missingLyricsHaveAReason(lyrics: ShelfState.Lyrics, reason: ShelfState.Reason) {
         var shelf = playing()

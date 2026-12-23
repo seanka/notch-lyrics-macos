@@ -19,6 +19,7 @@ final class NotchLyricsApp: NSObject, NSApplicationDelegate {
         engine.start()
         let menu = StatusMenu(engine: engine)
         menu.openSettings = { [unowned self] in showSettings() }
+        menu.show()
         self.menu = menu
         if !Preferences.drawsAtNotch { showSettings() }
     }

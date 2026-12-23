@@ -1,5 +1,6 @@
 import AppKit
 import LyricsCore
+import LyricsLibrary
 
 /// Brings everything together: passes events to `ShelfState` and draws what it says.
 @Observable
@@ -10,14 +11,27 @@ final class Engine {
     private(set) var state = ShelfState()
     private(set) var display = ShelfState().display(at: 0)
     private(set) var output: SoundOutput?
-    private(set) var isUnsure = false
+    /// The lyrics of the current song. Nil if there are none.
+    private(set) var found: FoundLyrics?
+    /// Why these lyrics, or why none.
+    private(set) var explanation: String?
+    private(set) var wrongLyrics = WrongLyrics.ready
+    private(set) var looksUpOnline = Preferences.looksUpOnline
     private(set) var textSize = Preferences.textSize
     private(set) var drawsAtNotch = false
     private(set) var hasNotch = false
     private(set) var shortcut = Preferences.shortcut
     private(set) var shortcutIsTaken = false
 
-    let log = EventLog()
+    /// What "Wrong Lyrics" can do for the current song.
+    enum WrongLyrics {
+        case ready, searching
+        /// Every version that fits has been offered.
+        case noneLeft
+        case failed
+    }
+
+    let log: EventLog
     @ObservationIgnored let view: IslandView
     @ObservationIgnored private let spotify: SpotifyWatcher
     @ObservationIgnored private let system = SystemWatcher()
@@ -26,7 +40,6 @@ final class Engine {
     @ObservationIgnored private let shortcuts = ShortcutListener()
     @ObservationIgnored private var panel: IslandPanel?
 
-    @ObservationIgnored private var found: FoundLyrics?
     @ObservationIgnored private var songOnScreen: String?
     @ObservationIgnored private var lookup: Task<Void, Never>?
     @ObservationIgnored private var nextChange: Task<Void, Never>?
@@ -39,11 +52,13 @@ final class Engine {
 
     /// How long before a change it is handed to Core Animation.
     private static let headStart = 0.05
-    private static let startsLookupAfter = 1.0
-    private static let retries = [5.0, 15, 60]
 
-    init(service: LyricsService = LyricsService()) {
-        self.service = service
+    init(store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder)) {
+        let log = EventLog()
+        self.log = log
+        service = LyricsService(store: store, onProblem: { problem in
+            Task { @MainActor in log.add("saving failed", ["problem": problem]) }
+        })
         spotify = SpotifyWatcher(log: log)
         let layout = IslandLayout.current(textSize: Preferences.textSize.points)
         hasNotch = layout != nil
@@ -69,7 +84,11 @@ final class Engine {
         shortcutIsTaken = !shortcuts.listen(for: shortcut)
 
         system.start()
-        spotify.start()
+        Task {
+            // Settled before the first song, or a request could slip through.
+            await service.allowLookups(looksUpOnline)
+            spotify.start()
+        }
         watchSound()
         if Preferences.drawsAtNotch { setDrawsAtNotch(true) }
     }
@@ -142,6 +161,84 @@ final class Engine {
         send(.delay(seconds))
     }
 
+    // MARK: Corrections for the current song
+
+    /// Shows the next version that fits, and remembers it for this song.
+    func showOtherLyrics() {
+        guard let song = songOnScreen, wrongLyrics != .searching else { return }
+        wrongLyrics = .searching
+        Task {
+            var after = WrongLyrics.ready
+            do {
+                if let answer = try await service.nextVersion(for: song) {
+                    use(answer, for: song)
+                } else {
+                    after = .noneLeft
+                }
+            } catch {
+                after = .failed
+            }
+            log.add("wrong lyrics", ["result": "\(after)", "record": found?.version.recordID ?? 0])
+            if songOnScreen == song { wrongLyrics = after }
+        }
+    }
+
+    func hideLyricsForSong() {
+        guard let song = songOnScreen else { return }
+        log.add("hidden for song")
+        Task {
+            use(await service.hide(song), for: song)
+        }
+    }
+
+    /// Forgets "Wrong Lyrics" and "Hide" for this song.
+    func useOwnChoice() {
+        guard let song = songOnScreen else { return }
+        log.add("own choice")
+        Task {
+            let answer = await service.useOwnChoice(for: song)
+            guard songOnScreen == song else { return }
+            wrongLyrics = .ready
+            if let answer { use(answer, for: song) } else { startLookup() }
+        }
+    }
+
+    /// Moves lyrics later in this song, or earlier with a negative number.
+    func moveLyricsInSong(by seconds: Double) {
+        guard let song = songOnScreen else { return }
+        Task {
+            guard let shift = await service.shift(song, by: seconds) else { return }
+            log.add("song setting", ["shift": EventLog.rounded(shift)])
+            if songOnScreen == song { found?.shift = shift }
+            send(.shift(shift, trackID: song))
+        }
+    }
+
+    // MARK: Saved lyrics
+
+    func setLooksUpOnline(_ looksUp: Bool) {
+        Preferences.looksUpOnline = looksUp
+        looksUpOnline = looksUp
+        log.add("online lookup", ["on": looksUp])
+        Task {
+            await service.allowLookups(looksUp)
+            // A song that has no answer yet gets one now.
+            switch state.lyrics {
+            case nil, .lookupFailed, .lookupsOff: startLookup()
+            default: break
+            }
+        }
+    }
+
+    func savedCounts() async -> (songs: Int, corrections: Int) {
+        (await service.savedSongs, await service.correctedSongs)
+    }
+
+    func clearSavedLyrics(corrections: Bool) async throws {
+        try await service.clear(corrections: corrections)
+        log.add("cleared", ["corrections": corrections])
+    }
+
     func askForPermission() async {
         guard let process = spotify.process else { return }
         let answer = await spotify.reader.askPermission(process)
@@ -165,63 +262,69 @@ final class Engine {
     private func songChanged() {
         songOnScreen = state.trackID
         found = nil
-        isUnsure = false
-        lookup?.cancel()
+        explanation = nil
+        wrongLyrics = .ready
         changes.write(to: log)
-        guard let song = state.trackID else { return }
-        log.add("song", ["kind": Track.Kind(trackID: song).rawValue])
-        if Track.Kind(trackID: song) == .song { lookup = Task { await findLyrics(for: song) } }
+        if let song = state.trackID { log.add("song", ["kind": Track.Kind(trackID: song).rawValue]) }
+        startLookup()
     }
 
-    private func findLyrics(for song: String) async {
-        if let answer = await service.knownAnswer(for: song) { return use(answer, for: song) }
+    private func startLookup() {
+        lookup?.cancel()
+        guard let song = songOnScreen, Track.Kind(trackID: song) == .song else { return }
+        lookup = Task {
+            await service.follow(song) { await self.details(of: song) } report: { await self.take($0, for: song) }
+        }
+    }
 
-        // Skipping through a playlist should not send a request for every song.
-        try? await Task.sleep(for: .seconds(Self.startsLookupAfter))
-        var failures = 0
-        while !Task.isCancelled, state.trackID == song {
-            guard let process = spotify.process else { return }
+    /// Nil only if the song is not playing any more.
+    private func details(of song: String) async -> Track? {
+        while !Task.isCancelled, songOnScreen == song, let process = spotify.process {
             // Another song may have started meanwhile, so the details have to carry the same ID.
-            guard let track = try? await spotify.reader.track(from: process), track.id == song else {
-                try? await Task.sleep(for: .milliseconds(300))
-                continue
-            }
-            do {
-                let asked = Self.now
-                let answer = try await service.answer(for: track)
-                log.add("lookup", ["took": EventLog.rounded(Self.now - asked)])
-                return use(answer, for: song)
-            } catch {
-                guard !Task.isCancelled, state.trackID == song else { return }
-                log.add("lookup failed", ["error": "\(type(of: error)) \((error as NSError).code)"])
-                send(.lyrics(.lookupFailed, trackID: song))
-                try? await Task.sleep(for: .seconds(Self.retries[min(failures, Self.retries.count - 1)]))
-                failures += 1
-            }
+            if let track = try? await spotify.reader.track(from: process), track.id == song { return track }
+            try? await Task.sleep(for: .milliseconds(300))
+        }
+        return nil
+    }
+
+    private func take(_ news: LyricsNews, for song: String) {
+        switch news {
+        case .answer(let answer):
+            use(answer, for: song)
+        case .failed(let error):
+            guard songOnScreen == song else { return }
+            log.add("lookup failed", ["error": "\(type(of: error)) \((error as NSError).code)"])
+            send(.lyrics(.lookupFailed, trackID: song))
         }
     }
 
     private func use(_ answer: LyricsAnswer, for song: String) {
-        guard state.trackID == song else { return }
-        switch answer {
+        guard songOnScreen == song else { return }
+        explanation = answer.explanation
+        found = nil
+        switch answer.content {
         case .found(let lyrics):
             found = lyrics
-            isUnsure = lyrics.isUnsure
             let schedule = schedule(for: lyrics)
             let scales = schedule.cues.compactMap { $0.current?.scale }
-            log.add("lyrics", ["record": lyrics.recordID, "timing": lyrics.lyrics.timing.rawValue, "unsure": lyrics.isUnsure,
-                               "lines": lyrics.lyrics.lines.count, "smallestText": scales.min() ?? 1])
+            log.add("lyrics", ["record": lyrics.version.recordID, "timing": lyrics.version.lyrics.timing.rawValue, "unsure": lyrics.isUnsure,
+                               "chosenByUser": lyrics.isUsersChoice, "shift": EventLog.rounded(lyrics.shift),
+                               "lines": lyrics.version.lyrics.lines.count, "smallestText": scales.min() ?? 1])
+            // Drawn together with the lyrics it belongs to.
+            state.handle(.shift(lyrics.shift, trackID: song), at: Self.now)
             send(.lyrics(.found(schedule), trackID: song))
         case .instrumental: send(.lyrics(.instrumental, trackID: song))
         case .notSynced: send(.lyrics(.notSynced, trackID: song))
         case .notFound: send(.lyrics(.notFound, trackID: song))
+        case .hiddenByUser: send(.lyrics(.hiddenForSong, trackID: song))
+        case .lookupsOff: send(.lyrics(.lookupsOff, trackID: song))
         }
     }
 
     private func schedule(for found: FoundLyrics) -> LineSchedule {
         let size = textSize.points
         let room = IslandLayout.widestShelf - 2 * IslandLayout.textPadding
-        return LineSchedule(found.lyrics, splitter: PhraseSplitter(maxWidth: room) { LineText.width($0, size: size) })
+        return LineSchedule(found.version.lyrics, splitter: PhraseSplitter(maxWidth: room) { LineText.width($0, size: size) })
     }
 
     private func watchSound() {

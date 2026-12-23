@@ -10,6 +10,10 @@ public struct ShelfState: Equatable, Sendable {
         case notSynced
         case notFound
         case lookupFailed
+        /// Not known yet, and the user turned looking up off.
+        case lookupsOff
+        /// The user does not want lyrics for this song.
+        case hiddenForSong
     }
 
     public enum Event: Equatable, Sendable {
@@ -25,6 +29,8 @@ public struct ShelfState: Equatable, Sendable {
         case hiddenByUser(Bool)
         /// Seconds by which lyrics should appear later on the current sound output. Negative means earlier.
         case delay(Double)
+        /// The same for one song, on top of the sound output. It can arrive after the song has changed.
+        case shift(Double, trackID: String)
     }
 
     /// Why nothing is shown.
@@ -32,7 +38,7 @@ public struct ShelfState: Equatable, Sendable {
         case spotifyClosed, waitingForSpotify, spotifySilent, permissionNotAsked, permissionDenied
         case away, hiddenByUser, microphone
         case nothingPlaying, notASong(Track.Kind), paused, positionUnknown
-        case lookingUp, instrumental, notSynced, notFound, lookupFailed
+        case lookingUp, instrumental, notSynced, notFound, lookupFailed, lookupsOff, hiddenForSong
     }
 
     public struct Display: Equatable, Sendable {
@@ -63,6 +69,8 @@ public struct ShelfState: Equatable, Sendable {
     public private(set) var lyrics: Lyrics?
     public private(set) var isHiddenByUser = false
     public private(set) var delay = 0.0
+    /// Always for the current song.
+    public private(set) var shift = 0.0
 
     private var isAway = false
     private var microphoneInUse = false
@@ -90,9 +98,10 @@ public struct ShelfState: Equatable, Sendable {
             isAway = away
         case .hiddenByUser(let hidden): isHiddenByUser = hidden
         case .delay(let seconds): delay = seconds
+        case .shift(let seconds, let id): if id == trackID { shift = seconds }
         }
         // Nothing of the old song may outlive it.
-        if trackID != songBefore { lyrics = nil }
+        if trackID != songBefore { (lyrics, shift) = (nil, 0) }
     }
 
     public func display(at time: Double) -> Display {
@@ -102,9 +111,10 @@ public struct ShelfState: Equatable, Sendable {
 
         display.reason = reason(at: now, changes: &changes)
         if display.reason == nil, case .found(let schedule) = lyrics, let position = playback.clock.position(at: now) {
-            display.cue = schedule.cue(at: position - delay)
-            if let next = schedule.nextCue(after: position - delay),
-               let change = playback.clock.time(ofPosition: next.position + delay) {
+            let later = delay + shift
+            display.cue = schedule.cue(at: position - later)
+            if let next = schedule.nextCue(after: position - later),
+               let change = playback.clock.time(ofPosition: next.position + later) {
                 changes.append(change)
             }
         }
@@ -140,6 +150,8 @@ public struct ShelfState: Equatable, Sendable {
         case .notSynced: return .notSynced
         case .notFound: return .notFound
         case .lookupFailed: return .lookupFailed
+        case .lookupsOff: return .lookupsOff
+        case .hiddenForSong: return .hiddenForSong
         case .found: break
         }
         if let pausedSince = playback.pausedSince {

@@ -367,8 +367,10 @@ public actor LyricsService {
         return known(trackID)?.answer
     }
 
-    public func hide(_ trackID: String) {
+    @discardableResult
+    public func hide(_ trackID: String) -> LyricsAnswer {
         change(trackID) { $0.isHidden = true }
+        return LyricsAnswer(content: .hiddenByUser)
     }
 
     /// Moves the version that is shown, and returns the new shift. Another version of the song keeps its own.
