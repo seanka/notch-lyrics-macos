@@ -49,6 +49,19 @@ struct ShelfStateTests {
         #expect(shelf.delay == 0.2)
     }
 
+    @Test func theTimeInTheLyricsIncludesEverySetting() {
+        var shelf = playing()
+        #expect(shelf.display(at: 0).time == .moving(since: -10))
+        shelf.handle(.delay(0.2), at: 0)
+        shelf.handle(.shift(-0.5, trackID: song), at: 0)
+        #expect(abs(shelf.display(at: 3).time!.position(at: 3) - 13.3) < 1e-9)
+        shelf.handle(.reading(PlaybackReading(trackID: song, state: .paused, position: 13, askedAt: 3, answeredAt: 3)), at: 3)
+        #expect(abs(shelf.display(at: 4).time!.position(at: 4) - 13.3) < 1e-9)
+        #expect(shelf.display(at: 5.1).time == nil)
+        shelf.handle(.hiddenByUser(true), at: 4)
+        #expect(shelf.display(at: 4).time == nil)
+    }
+
     @Test func microphoneHidesAtOnceAndForAWhileAfter() {
         var shelf = playing()
         shelf.handle(.microphone(inUse: true), at: 1)

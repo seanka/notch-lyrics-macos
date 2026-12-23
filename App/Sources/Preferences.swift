@@ -27,6 +27,12 @@ enum Preferences {
         set { store.set(newValue, forKey: "savesLog") }
     }
 
+    /// Whether words light up as they are sung.
+    static var highlightsWords: Bool {
+        get { store.bool(forKey: "highlightsWords") }
+        set { store.set(newValue, forKey: "highlightsWords") }
+    }
+
     static var textSize: TextSize {
         get { TextSize(rawValue: store.integer(forKey: "textSize")) ?? .small }
         set { store.set(newValue.rawValue, forKey: "textSize") }

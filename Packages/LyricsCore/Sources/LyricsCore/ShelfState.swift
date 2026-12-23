@@ -45,6 +45,8 @@ public struct ShelfState: Equatable, Sendable {
         public var trackID: String?
         /// Nil whenever there is a reason to show nothing.
         public var cue: LineSchedule.Cue?
+        /// Where the song is in the lyrics, with every setting included. Nil whenever the cue is.
+        public var time: LyricsTime?
         public var reason: Reason?
         /// When this will change without any new event.
         public var changesAt: Double?
@@ -113,6 +115,7 @@ public struct ShelfState: Equatable, Sendable {
         if display.reason == nil, case .found(let schedule) = lyrics, let position = playback.clock.position(at: now) {
             let later = delay + shift
             display.cue = schedule.cue(at: position - later)
+            display.time = playback.clock.time(ofPosition: later).map { .moving(since: $0) } ?? .standing(at: position - later)
             if let next = schedule.nextCue(after: position - later),
                let change = playback.clock.time(ofPosition: next.position + later) {
                 changes.append(change)

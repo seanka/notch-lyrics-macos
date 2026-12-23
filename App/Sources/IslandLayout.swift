@@ -12,6 +12,10 @@ nonisolated struct IslandLayout: Equatable {
     static let nextOpacity: Float = 0.6
     /// With Increase Contrast. Still a little behind the current line.
     static let nextOpacityInContrast: Float = 0.85
+    /// White of the words in the current line that are not sung yet, if words light up. Brighter than the next line,
+    /// so that the two cannot be mixed up. Chosen by eye in milestone 5.
+    static let unsungOpacity: Float = 0.72
+    static let unsungOpacityInContrast: Float = 0.75
     private static let spaceAbove: CGFloat = 5
     private static let spaceBetween: CGFloat = 1
     private static let spaceBelow: CGFloat = 6

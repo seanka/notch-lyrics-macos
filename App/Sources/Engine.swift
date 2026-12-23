@@ -24,6 +24,7 @@ final class Engine {
     @ObservationIgnored private(set) var wrongLyrics = WrongLyrics.ready
     private(set) var looksUpOnline = Preferences.looksUpOnline
     private(set) var textSize = Preferences.textSize
+    @ObservationIgnored private(set) var highlightsWords = Preferences.highlightsWords
     private(set) var drawsAtNotch = false
     private(set) var hasNotch = false
     private(set) var shortcut = Preferences.shortcut
@@ -167,6 +168,13 @@ final class Engine {
         view.change(layout: layout, options: view.options)
         // Other lines have to be split now.
         if let found, let song = songOnScreen { send(.lyrics(.found(schedule(for: found)), trackID: song)) }
+        refresh()
+    }
+
+    func setHighlightsWords(_ highlights: Bool) {
+        Preferences.highlightsWords = highlights
+        highlightsWords = highlights
+        log.add("highlight words", ["on": highlights])
         refresh()
     }
 
@@ -458,6 +466,7 @@ final class Engine {
         if delay != state.delay { delay = state.delay }
         var picture = IslandView.Picture(trackID: new.trackID, cue: new.cue, width: view.picture.width)
         if case .found(let schedule) = state.lyrics { picture.width = view.island.shelfWidth(forLine: schedule.widestLine) }
+        if highlightsWords, new.cue?.current?.words.isEmpty == false { picture.time = new.time }
         view.show(picture, at: moment)
         watchPointer(while: new.isOpen && drawsAtNotch && hasNotch)
         plan(new.changesAt)

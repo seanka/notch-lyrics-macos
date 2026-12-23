@@ -6,11 +6,14 @@ public struct Phrase: Equatable, Sendable {
     public var start: Double
     /// 1 for normal text. Smaller only for a line that is too long to fit and too fast to split.
     public var scale: Double
+    /// Empty unless the file has a time for every word.
+    public var words: [SungWord]
 
-    public init(text: String, start: Double, scale: Double = 1) {
+    public init(text: String, start: Double, scale: Double = 1, words: [SungWord] = []) {
         self.text = text
         self.start = start
         self.scale = scale
+        self.words = words
     }
 }
 
@@ -40,7 +43,8 @@ public struct PhraseSplitter {
     /// `until` is when the line leaves the screen, or infinity if nothing follows it.
     public func split(_ line: LyricLine, until: Double) -> [Phrase] {
         let width = measure(line.text)
-        guard width > maxWidth else { return [Phrase(text: line.text, start: line.start)] }
+        let words = line.sungWords()
+        guard width > maxWidth else { return [Phrase(text: line.text, start: line.start, words: words)] }
 
         let places = places(in: line, until: until)
         let sizes = Self.scales.filter { $0 > smallestScale } + [smallestScale]
@@ -53,11 +57,14 @@ public struct PhraseSplitter {
                 guard let cuts = cuts(places, into: count, limit: limit, stay: stay, until: until) else { continue }
                 return zip(cuts, cuts.dropFirst()).map { from, to in
                     let text = line.text[places[from].index..<places[to].index]
-                    return Phrase(text: text.trimmingCharacters(in: .whitespaces), start: places[from].time, scale: scale)
+                    let trimmed = text.trimmingCharacters(in: .whitespaces)
+                    // Cuts come right before a letter, so only the end was trimmed.
+                    let first = places[from].index.utf16Offset(in: line.text)
+                    return Phrase(text: trimmed, start: places[from].time, scale: scale, words: words.part(first..<first + trimmed.utf16.count))
                 }
             }
         }
-        return [Phrase(text: line.text, start: line.start, scale: maxWidth / width)]
+        return [Phrase(text: line.text, start: line.start, scale: maxWidth / width, words: words)]
     }
 
     // MARK: Where a line may be cut

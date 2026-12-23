@@ -74,6 +74,9 @@ struct Session {
     /// Readings asked at these times fail.
     var failsWith: (Double) -> PlaybackState.Failure? = { _ in nil }
     var lookupTakes: (String) -> Double = { _ in 0.4 }
+    var makeSchedule: (String) -> LineSchedule = { Session.schedule(for: $0) }
+    /// Things the user does, at their times.
+    var actions: [(time: Double, event: ShelfState.Event)] = []
     /// No readings are made meanwhile, as when the Mac sleeps.
     var away: ClosedRange<Double>?
     private(set) var samples: [Sample] = []
@@ -140,8 +143,10 @@ struct Session {
                 answers.append(lookup!)
             }
             if shelf.trackID == nil { lookup = nil }
+            for action in actions where action.time <= time { shelf.handle(action.event, at: time) }
+            actions.removeAll { $0.time <= time }
             for answer in answers where answer.arrives <= time {
-                let schedule = schedules[answer.track] ?? Self.schedule(for: answer.track)
+                let schedule = schedules[answer.track] ?? makeSchedule(answer.track)
                 schedules[answer.track] = schedule
                 shelf.handle(.lyrics(.found(schedule), trackID: answer.track), at: time)
             }

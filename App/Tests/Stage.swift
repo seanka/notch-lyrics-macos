@@ -78,12 +78,13 @@ final class Stage {
     private let notch: Locked<IslandLayout?>
     let folder = URL.temporaryDirectory.appending(path: "NotchLyricsTests/\(UUID().uuidString)")
 
-    init(isLocked: @escaping @MainActor () -> Bool = { false }) {
+    /// `withWords` is for lyrics with a time for every word.
+    init(withWords: Bool = false, isLocked: @escaping @MainActor () -> Bool = { false }) {
         let notch = Locked<IslandLayout?>(Self.layout), asked = Locked(DisplayOptions()), spotify = spotify
         self.notch = notch
         self.asked = asked
         let web = LRCLIB(pause: .milliseconds(1)) { request in
-            (request.url!.path().hasSuffix("search") ? Data("[]".utf8) : Self.record,
+            (request.url!.path().hasSuffix("search") ? Data("[]".utf8) : withWords ? Self.recordWithWords : Self.record,
              HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
         }
         engine = Engine(log: EventLog(folder: folder.appending(path: "logs"), writesByItself: true, writesAfter: 0.3),
@@ -106,6 +107,17 @@ final class Stage {
         let lines = (0..<99).map { String(format: "[%02d:%02d.00] paper boat %d", $0 * 2 / 60, $0 * 2 % 60, $0) }.joined(separator: "\n")
         let record: [String: Any] = ["id": 7, "trackName": "Quiet Lamp", "artistName": "Lamp", "albumName": "Boats", "duration": 200.0,
                                      "instrumental": false, "plainLyrics": "invented", "syncedLyrics": lines]
+        return try! JSONSerialization.data(withJSONObject: record)
+    }()
+
+    /// The same lines, with a word every 0.45 s. Another song has other words, so that a mix-up would show.
+    private nonisolated static let recordWithWords: Data = {
+        var record = try! JSONSerialization.jsonObject(with: Stage.record) as! [String: Any]
+        let lines = (0..<99).map { number in
+            let words = ["'paper '", "'boat '", "'\(number)'"].enumerated().map { "  - text: \($1)\n    start_ms: \(number * 2000 + $0 * 450)\n" }.joined()
+            return "- text: paper boat \(number)\n  start_ms: \(number * 2000)\n  words:\n\(words)"
+        }
+        record["lyricsfile"] = "version: '1.0'\nlines:\n" + lines.joined()
         return try! JSONSerialization.data(withJSONObject: record)
     }()
 

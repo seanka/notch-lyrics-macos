@@ -9,6 +9,8 @@ final class IslandView: NSView {
     struct Picture: Equatable {
         var trackID: String?
         var cue: LineSchedule.Cue?
+        /// Where the song is in the lyrics. Nil unless words are to light up as they are sung.
+        var time: LyricsTime?
         var width: CGFloat
         var isOpen: Bool { cue?.isOpen ?? false }
     }
@@ -17,6 +19,8 @@ final class IslandView: NSView {
     private struct Row {
         var layer: CALayer
         var isCurrent: Bool
+        /// Only in the current line, and only if its words light up.
+        var light: WordLight?
     }
 
     private(set) var island: IslandLayout
@@ -101,6 +105,7 @@ final class IslandView: NSView {
                 let isNextLine = old.isOpen && new.isOpen && new.trackID == old.trackID && cue.index == (old.cue?.index ?? -1) + 1
                 showRows(cue, slides: isNextLine, at: start)
             }
+            lightWords(new, at: start)
             if new.isOpen != old.isOpen || (new.isOpen && new.width != old.width) {
                 moveShelf(isOpen: new.isOpen, width: new.width, at: start)
             }
@@ -176,6 +181,26 @@ final class IslandView: NSView {
                 add(appear, to: layer, "opacity", at: start)
             }
         }
+    }
+
+    /// Lights the words of the current line from `start` on, or changes a light that is on its way.
+    private func lightWords(_ new: Picture, at start: Double) {
+        guard let cue = new.cue, let phrase = cue.current, let row = rows[cue.index] else { return }
+        guard let time = new.time, !phrase.words.isEmpty else {
+            row.layer.mask = nil
+            rows[cue.index]?.light = nil
+            return
+        }
+        if let light = row.light {
+            if light.highlight?.time != time { light.follow(time, from: start) }
+            return
+        }
+        let light = WordLight(phrase, textSize: island.textSize * phrase.scale, size: row.layer.bounds.size,
+                              unsung: options.increasesContrast ? IslandLayout.unsungOpacityInContrast : IslandLayout.unsungOpacity)
+        light.follow(time, from: start)
+        if row.layer.animation(forKey: "position.y") != nil { light.dims(from: start, for: 0.24, .easeInEaseOut) }
+        row.layer.mask = light.layer
+        rows[cue.index]?.light = light
     }
 
     /// The old line moves up a little, unless motion is reduced. It fades, then its layer is removed.
