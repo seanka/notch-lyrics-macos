@@ -45,7 +45,7 @@ Curved inner corners, so the shelf looks as if it grows out of the notch, with a
 
 | # | Topic | Default |
 |---|---|---|
-| 5 | Calls and screen sharing | Hide automatically while any app uses the microphone. Dictation and voice chat would hide lyrics too. Sharing your screen without a microphone is not detected, so use the shortcut first. Not yet tested in a real call. |
+| 5 | Calls and screen sharing | Hide automatically while any app uses the microphone. Voice chat would hide lyrics too. macOS's own speech recognition does not count, because on your Mac it listens all the time. So dictation may not hide them. Sharing your screen without a microphone is not detected, so use the shortcut first. Not yet tested in a real call. |
 | 6 | Full-screen apps | Hidden in version 1, with the window setting `.fullScreenNone` |
 | 7 | Song without synced lyrics | Nothing at the notch. The menu bar icon says why. |
 | 8 | Not sure the timing is right | Show the best guess, mark it "unsure" in the menu, one click switches to the other timing |
@@ -110,7 +110,7 @@ The drawing is from before milestone 0 and shows A with one line.
 | Paused | The line stays 2 s, then the shelf closes |
 | Pointer comes within 8 pt, or drags something there | Fades out fully in 0.12 s, returns 0.4 s after the pointer leaves |
 | Pointer left there for 5 s | Lyrics return until the pointer moves again |
-| Any app uses the microphone | Hidden, returns 5 s after it stops |
+| Any app uses the microphone, except macOS's own speech recognition | Hidden, returns 5 s after it stops |
 | Full-screen app in front | Hidden in version 1 |
 | Ad, podcast, local file, instrumental, no lyrics | Hidden, with the reason in the menu |
 | Spotify does not answer, or briefly looks closed | The line continues for up to 5 s, then hides. The menu says so. |

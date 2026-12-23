@@ -22,7 +22,7 @@
 
 ## What was checked
 
-**Tests.** 89 tests pass. The random test runs 10,000 event orders and checks 128,699 displayed lines. I also broke the code on purpose in four places: keeping the old song's lyrics, accepting a late lookup, believing a single refusal, and not asking for a fresh position after sleep. The tests caught three at first. I added one for sleep, and now they catch all four.
+**Tests.** 91 tests pass. The random test runs 10,000 event orders and checks 128,699 displayed lines. I also broke the code on purpose in four places: keeping the old song's lyrics, accepting a late lookup, believing a single refusal, and not asking for a fresh position after sleep. The tests caught three at first. I added one for sleep, and now they catch all four.
 
 **A scripted player.** The app's own code ran for 46 seconds against a stand-in for Spotify that seeks, pauses, resumes, looks closed for a second and changes song. The lyrics came from the real LRCLIB. I compared the line on the shelf with the right line about every 5 ms.
 
@@ -46,6 +46,8 @@ The stand-in announces nothing, so these are the slow cases. The real Spotify ne
 - The dimmed line changed its size slightly after moving.
 
 **Settings, menu and shortcut.** Checked without showing them: changing the text size in the middle of a song, saving the sound setting per output, registering the shortcut and pressing it, and the settings window in light and dark. One fault fixed: closing the window while recording a shortcut left the old one switched off.
+
+**First fault on your screen: the shelf went away after a second.** `com.apple.CoreSpeech`, a part of macOS for Siri and speech recognition, was listening to the microphone in 12 of 12 checks, and my rule took that for a call. My earlier check ran while your Mac was locked and found no listener. The app now ignores this one program, and every other listener still hides the lyrics. With the fix, the same code kept your song's lyrics up for 20 s while `CoreSpeech` was listening. Dictation probably runs through the same program, so it may no longer hide the lyrics. The log still notes every listener.
 
 **Lookup.** Blinding Lights, Hati-Hati di Jalan, Rap God and Die With A Smile were found. Take Five was recognised as instrumental. An invented song was not found, as it should be.
 
@@ -71,7 +73,7 @@ The stand-in announces nothing, so these are the slow cases. The real Spotify ne
 
 - Playing on another device, where the position might jump around.
 - Reduce Motion, Increase Contrast and a parked pointer, which belong to milestone 3.
-- The microphone check has never seen a real recording. When I looked, no app was using the microphone, and it said so.
+- The microphone check has not seen a real call yet.
 
 ## What only you can do
 

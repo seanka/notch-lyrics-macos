@@ -233,7 +233,7 @@ final class Engine {
                     if news.output != last?.output { outputChanged(news.output) }
                     if news.listeners != last?.listeners ?? [] {
                         log.add("microphone", ["apps": news.listeners])
-                        send(.microphone(inUse: !news.listeners.isEmpty))
+                        send(.microphone(inUse: MicrophoneRule.hidesLyrics(listeners: news.listeners)))
                     }
                     last = news
                 }
