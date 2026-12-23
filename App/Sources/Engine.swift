@@ -43,6 +43,7 @@ final class Engine {
     @ObservationIgnored private let system: SystemWatcher
     @ObservationIgnored private let sound = SoundWatcher()
     @ObservationIgnored private let findNotch: (Double) -> IslandLayout?
+    @ObservationIgnored private let readOptions: () -> DisplayOptions
     @ObservationIgnored private let service: LyricsService
     @ObservationIgnored private let shortcuts = ShortcutListener()
     @ObservationIgnored private var panel: IslandPanel?
@@ -69,7 +70,8 @@ final class Engine {
     /// Tests replace whatever would reach the network, Spotify, the user's files or the rest of the Mac.
     init(store: LyricsStore = LyricsStore(folder: LyricsStore.defaultFolder), web: LRCLIB = LRCLIB(),
          spotify: (EventLog) -> SpotifyWatcher = { SpotifyWatcher(log: $0) }, system: SystemWatcher = SystemWatcher(),
-         findNotch: @escaping (Double) -> IslandLayout? = { IslandLayout.current(textSize: $0) }) {
+         findNotch: @escaping (Double) -> IslandLayout? = { IslandLayout.current(textSize: $0) },
+         readOptions: @escaping () -> DisplayOptions = { .current }) {
         let log = EventLog()
         self.log = log
         service = LyricsService(store: store, web: web, onProblem: { problem in
@@ -78,10 +80,11 @@ final class Engine {
         self.spotify = spotify(log)
         self.system = system
         self.findNotch = findNotch
+        self.readOptions = readOptions
         let layout = findNotch(Preferences.textSize.points)
         hasNotch = layout != nil
         view = IslandView(layout: layout ?? IslandLayout(notch: CGSize(width: 220, height: 38), centre: 0, screenTop: 0,
-                                                         textSize: Preferences.textSize.points), options: .current)
+                                                         textSize: Preferences.textSize.points), options: readOptions())
     }
 
     static var now: Double { ProcessInfo.processInfo.systemUptime }
@@ -397,7 +400,7 @@ final class Engine {
     }
 
     private func displayOptionsChanged() {
-        let options = DisplayOptions.current
+        let options = readOptions()
         log.add("display options", ["reducesMotion": options.reducesMotion, "increasesContrast": options.increasesContrast])
         view.change(layout: view.island, options: options)
         refresh()

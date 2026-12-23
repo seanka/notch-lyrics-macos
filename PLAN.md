@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written, tested and signed. You switched to it on 23 December: see [docs/milestone-2-results.md](docs/milestone-2-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
+Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written, tested and signed. You switched to it on 23 December: see [docs/milestone-2-results.md](docs/milestone-2-results.md). You also chose to build milestone 3 before the decision. It is written, tested and signed, and still has to run on your screen: see [docs/milestone-3-results.md](docs/milestone-3-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -109,7 +109,7 @@ The drawing is from before milestone 0 and shows A with one line.
 | Seek within a song | The correct line, without animation, within about 1 s. Spotify does not announce seeks, so this cannot be faster without reading more often. |
 | Paused | The line stays 2 s, then the shelf closes |
 | Pointer comes within 8 pt, or drags something there | Fades out fully in 0.12 s, returns 0.4 s after the pointer leaves |
-| Pointer left there for 5 s | Lyrics return until the pointer moves again |
+| Pointer left there for 5 s | Lyrics return until the pointer moves again, by more than 2 pt |
 | Any app uses the microphone, except macOS's own speech recognition | Hidden, returns 5 s after it stops |
 | Full-screen app in front | Hidden in version 1 |
 | Ad, podcast, local file, instrumental, no lyrics | Hidden, with the reason in the menu |
@@ -119,6 +119,7 @@ The drawing is from before milestone 0 and shows A with one line.
 | Permission refused or removed | Hidden. The menu has a button to the right settings page. |
 | Spotify closed, Mac asleep or locked | Hidden, and the app stops checking |
 | Reduce Motion is on | Fades only, nothing slides |
+| Increase Contrast is on | The next line is 85% white instead of 60% |
 
 ### Menu bar icon
 
@@ -153,10 +154,13 @@ notch-lyrics/
     LyricsfileParser          word-timed lyrics (LRCLIB's own format)
     TitleCleaner, RecordPicker
     PhraseSplitter
+    PointerFade, Presence     when the pointer is in the way, and when nobody is there
+    MovementCount             how often the music moved the shelf, from the event log
    LyricsLibrary              network and files
     LRCLIB, LyricsService     talk to LRCLIB, and decide when to ask
     LyricsStore               saved lyrics, and your corrections in a separate file
    LyricsCheck                a command that lists the lyrics chosen for a list of songs, and why
+   LogCheck                   a command that counts the movements in saved event logs
   App/
     SpotifyReader             asks Spotify what is playing
     SystemWatcher             sleep, lock, displays, sound output, microphone in use
@@ -165,6 +169,7 @@ notch-lyrics/
     SettingsWindow            also asks for the Spotify permission
     StatusMenu, Shortcut, LoginItem
     EventLog                  recent events in memory, saved only when you ask
+    Tests                     the app's own code, without a window, Spotify or the network
 ```
 
 No third-party packages. No sandbox, because the app is not distributed. xcodegen signs with no fixed identity and uses Swift 5 unless told otherwise, so `project.yml` must set the identity, team, bundle ID and Swift 6.
@@ -180,6 +185,7 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 - Spotify's own change notifications only trigger an earlier reading. Nothing depends on them. *Measured:* they arrive on track changes (10 of 10), pauses (14 of 14) and resumes (9 of 10), but never on a seek (0 of 27).
 - After a resume, the app takes a fresh reading before it moves on. *Measured:* the song continues about 0.3 s further than the position Spotify gave while paused.
 - One failed reading changes nothing on screen. *Measured:* three times, Spotify looked closed for about 1 s while it was running. Cause unknown. Spotify counts as closed only when macOS reports that its process ended, or after 5 s without an answer.
+- The sound output and the microphone are checked once a second, right after a reading, because the processor is awake then. Only apps that use sound at that moment are asked whether they are recording. Every 5 s all of them are asked. *Measured:* macOS announces when an app starts to use sound, but not when it starts to record.
 - Every lookup remembers which song it was for. A result that arrives after the song has changed is saved but never shown.
 
 ### Window and pointer
@@ -187,6 +193,7 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 - One transparent window, 416 by 106 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
 - It sits at menu bar level plus 3 and joins all desktops. It uses `.fullScreenNone` to stay out of full-screen apps, set once at launch. Leaving out `fullScreenAuxiliary`, the original plan, was not enough: the shelf stayed visible over Safari. With `.fullScreenNone` you did not see it, but the log has one miss in four, right after the setting was changed. Milestone 1 confirms it. Possible fallback: a Dock window at layer 20 was listed on the desktop 9 of 9 times and never in full screen (0 of 10).
 - While the shelf is visible, the app reads the pointer position 10 times a second. Listening for mouse movement would miss drags.
+- The settings window is released when it closes. *Measured:* closed but kept, it used about 0.9% CPU, more than everything else together.
 - While music plays, the app asks macOS not to slow it down (App Nap), without keeping the Mac awake.
 
 ### Drawing on time
@@ -298,7 +305,9 @@ Done when each of these is ticked. Details are in [docs/milestone-1-results.md](
 
 **Stop or go.** After 2 to 3 working days you decide whether the strip is acceptable. If not, we change the layout or stop.
 
-**Changed on 23 December 2026:** the plan was to build nothing else before that decision. By starting the session for milestone 2, you chose to build it alongside the trial, because choosing the right lyrics does not depend on the layout. The decision itself is unchanged. If you stop, the work on milestone 2 may be thrown away. Milestones 3 to 5 still wait for your decision.
+**Changed on 23 December 2026:** the plan was to build nothing else before that decision. By starting the session for milestone 2, you chose to build it alongside the trial, because choosing the right lyrics does not depend on the layout. The decision itself is unchanged. If you stop, the work on milestone 2 may be thrown away. Milestones 3 to 5 were still to wait for your decision.
+
+**Changed again the same day:** you chose to build milestone 3 before the decision too. It is small, and the processor use already affected the app you use. Milestones 4 and 5 still wait.
 
 ### Milestone 2: the right lyrics
 
@@ -316,11 +325,11 @@ Done when each of these is ticked. Details are in [docs/milestone-2-results.md](
 
 Reduce Motion, Increase Contrast, sleep and wake, display changes, parked pointer, and the control window if your menu bar hides the icon.
 
-Done when:
+Done when each of these is ticked. Details are in [docs/milestone-3-results.md](docs/milestone-3-results.md).
 
-- [ ] Shelf openings and closings caused by the music are counted over at least 2 hours of your own listening. About 80 per hour is expected. More than 120 means the closing rules need work.
-- [ ] The app averages at most 0.5% CPU over 10 minutes of playback.
-- [ ] After waking the Mac, the line is right or hidden within 2 s.
+- [ ] Shelf openings and closings caused by the music are counted over at least 2 hours of your own listening. About 80 per hour is expected. More than 120 means the closing rules need work. **The counting works. It needs 2 hours of your music.**
+- [ ] The app averages at most 0.5% CPU over 10 minutes of playback. **0.34% over 45 s off screen. Not yet measured for 10 minutes on your screen.**
+- [x] After waking the Mac, the line is right or hidden within 2 s. **Yes, in automatic tests. Not yet with a Mac that really slept.**
 
 ### Milestone 4: live with it
 

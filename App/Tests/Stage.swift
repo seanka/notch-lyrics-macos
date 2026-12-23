@@ -68,12 +68,20 @@ final class Stage {
         set { notch.with { $0 = newValue } }
     }
 
+    /// What the user has asked for under Accessibility.
+    var options: DisplayOptions {
+        get { asked.with(\.self) }
+        set { asked.with { $0 = newValue } }
+    }
+
+    private let asked: Locked<DisplayOptions>
     private let notch: Locked<IslandLayout?>
     private let folder = URL.temporaryDirectory.appending(path: "NotchLyricsTests/\(UUID().uuidString)")
 
     init(isLocked: @escaping @MainActor () -> Bool = { false }) {
-        let notch = Locked<IslandLayout?>(Self.layout), spotify = spotify
+        let notch = Locked<IslandLayout?>(Self.layout), asked = Locked(DisplayOptions()), spotify = spotify
         self.notch = notch
+        self.asked = asked
         let web = LRCLIB(pause: .milliseconds(1)) { request in
             (request.url!.path().hasSuffix("search") ? Data("[]".utf8) : Self.record,
              HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!)
@@ -85,8 +93,8 @@ final class Stage {
                             var layout = notch.with(\.self)
                             layout?.textSize = size
                             return layout
-                        })
-        // A song that ends without a word would otherwise stay on the test's hands.
+                        },
+                        readOptions: { asked.with(\.self) })
         spotify.play(from: 20)
     }
 

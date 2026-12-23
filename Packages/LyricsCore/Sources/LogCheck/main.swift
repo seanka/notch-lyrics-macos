@@ -39,10 +39,13 @@ for entries in runs.values { count.add(entries) }
 
 let hours = count.listened / 3600
 print("Runs of the app:       \(runs.count)")
-print("Music that could move it: \(hours.formatted(.number.precision(.fractionLength(2)))) hours")
+print("Music heard:           \(hours.formatted(.number.precision(.fractionLength(2)))) hours")
 print("Moved by the music:    \(count.byMusic) times (\(count.openings) openings, \(count.closings) closings)")
 print("Moved by anything else: \(count.others) times (pausing, skipping, hiding, calls, locking)")
 guard let perHour = count.perHour else { fail("No music in these logs") }
 print("Per hour of music:     \(Int(perHour.rounded()))")
-print(perHour > 120 ? "More than 120 an hour: the closing rules need work." : "At most 120 an hour, as planned. About 80 was expected.")
-if hours < 2 { print("Too early to judge: the plan asks for at least 2 hours.") }
+if hours < 2 {
+    print("Too early to judge: the plan asks for at least 2 hours.")
+} else {
+    print(perHour > 120 ? "More than 120 an hour: the closing rules need work." : "At most 120 an hour, as planned. About 80 was expected.")
+}

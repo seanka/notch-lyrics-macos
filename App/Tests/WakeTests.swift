@@ -1,7 +1,7 @@
 import AppKit
 import Testing
 
-/// What happens around sleep, the lock and a change of screens.
+/// What happens around sleep, the lock, a change of screens and a change in System Settings.
 struct WakeTests {
     private let stage = Stage()
 
@@ -26,9 +26,7 @@ struct WakeTests {
         #expect(stage.spotify.questions <= questions + 1)
 
         wakeUp()
-        let woke = Engine.now
         #expect(await stage.until(2) { stage.isRight() })
-        print("right \(Int((Engine.now - woke) * 1000)) ms after waking")
         #expect(await stage.always(for: 2) { stage.isRight() })
     }
 
@@ -77,6 +75,19 @@ struct WakeTests {
         #expect(await stage.always(for: 0.5) { stage.engine.display.reason != nil && stage.spotify.questions == 0 })
         stage.announceEverywhere("com.apple.screenIsUnlocked")
         #expect(await stage.until(4) { stage.isRight() })
+    }
+
+    @Test func reduceMotionAndIncreaseContrastWorkFromTheMomentTheyAreTurnedOn() async {
+        #expect(await stage.open())
+        #expect(stage.engine.view.options == DisplayOptions())
+        stage.options = DisplayOptions(reducesMotion: true, increasesContrast: true)
+        stage.announce(NSWorkspace.accessibilityDisplayOptionsDidChangeNotification)
+        #expect(stage.engine.view.options == stage.options)
+        #expect(stage.engine.view.picture.cue == stage.engine.display.cue)
+        // Another screen must not turn them off again.
+        stage.centers.app.post(name: NSApplication.didChangeScreenParametersNotification, object: nil)
+        #expect(stage.engine.view.options == stage.options)
+        #expect(await stage.always(for: 0.5) { stage.isRight() })
     }
 
     // MARK: Screens
