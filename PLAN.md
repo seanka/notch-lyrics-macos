@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. It is written, tested and signed. You switched to it on 23 December: see [docs/milestone-2-results.md](docs/milestone-2-results.md). You also chose to build milestone 3 before the decision. It is written, tested and signed, and has run at your notch since 23 December: see [docs/milestone-3-results.md](docs/milestone-3-results.md). Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
+Status, 23 December 2026: **your week of normal use has started.** Version 0.4 is in Applications. The [checklist](#checklist-for-the-week) is in section 6, and the week ends on 30 December with stop or go. Milestones 0 to 3 are built and in use. What is still open in them is on the checklist. Results: [0](docs/milestone-0-results.md), [1](docs/milestone-1-results.md), [2](docs/milestone-2-results.md), [3](docs/milestone-3-results.md), [4](docs/milestone-4-results.md).
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -28,6 +28,8 @@ This replaces something I suggested earlier: album art, and an island that expan
 | 4 | What must be better than Dynamic Lyrics | Accuracy, staying out of the way, look and feel | The three goals below |
 | 4a | Look, chosen on your screen in milestone 0 | Moulded | Curved inner corners, soft spring when it opens and closes |
 | 4b | One line or two, chosen on your screen in milestone 0 | Two: the current line and the next one, dimmed | The shelf is 48 pt high instead of 28, so it covers more of the window below |
+| 4c | Very small text in fast songs, asked on 23 December | Never below 10 pt, and a shelf up to 440 pt wide instead of 400 | A few phrases change faster than every 0.9 s. Songs with long lines cover 20 pt more on each side. |
+| 4d | Whether the app saves its event log by itself, asked on 23 December | Yes | Once a minute, only on this Mac, deleted after 14 days. The menu turns it off. |
 
 ### What "better" means
 
@@ -55,7 +57,7 @@ Curved inner corners, so the shelf looks as if it grows out of the notch, with a
 | 12 | Text size | 14 pt to start. You choose between 14, 16 and 18 by eye in milestone 1. |
 | 13 | Show/hide shortcut | One global shortcut, chosen by you in milestone 1 |
 | 14 | What LRCLIB is told about the app | Name and version. They also ask for a link or email, so this does not fully meet their request. I will not send your email. |
-| 15 | Listening history | Saved lyrics amount to a list of songs you played, kept only on this Mac. The menu can clear it, and can stop online lookups. |
+| 15 | Listening history | Saved lyrics amount to a list of songs you played, kept only on this Mac. The menu can clear it, and can stop online lookups. The event log has no titles, but the record numbers in it can be looked up, so it is a history too. |
 | 16 | Signing identity | macOS remembers the Spotify permission only if every build is signed by the same identity. Settled in milestone 0: your personal Apple Development certificate, team `GHTUG2YU8H`, valid until 22 December 2027. |
 | 17 | macOS version | Only macOS 27, the version you run |
 | 18 | Source control | A local Git repository with no remote |
@@ -91,11 +93,11 @@ The drawing is from before milestone 0 and shows A with one line.
 
 - The top 38 pt keep the exact outline of the notch (220 pt wide). No menu or icon is ever covered.
 - The shelf hangs below it, 48 pt high, bottom corners rounded at 14 pt, inner corners curved.
-- One width per song, set by its widest line, from 220 to 400 pt. *Measured:* 6 of 9 songs reach 400, so expect 400 most of the time.
+- One width per song, set by its widest line, from 220 to 440 pt. *Measured:* 3 of 12 songs reach 440 at a text size of 14 pt, and 8 of 12 at 16.
 - Two lines of text, centred, 18 pt of padding on each side. The current line is 14 pt semibold, white on black. The next line sits below it at 86% of the size and 60% white.
 - The second row shows whatever comes next: the next phrase if the current line is split, otherwise the next line. It is empty after the last line.
-- A line that does not fit is shown as two or more phrases in turn. It never scrolls. Phrases change at word times when known, otherwise in proportion to their length, and each stays at least 0.9 s. A line too fast for that is the only case where smaller text is used. *Measured:* on Rap God it goes down to about 7 pt.
-- The maximum width stays the same at every text size, so larger text means more split lines. The shelf is 48 pt high at 14 pt, 54 at 16 and 60 at 18. *Measured:* about 5% of lines at 14 pt, 15% at 16 and 29% at 18.
+- A line that does not fit is shown as two or more phrases in turn. It never scrolls. Phrases change at word times when known, otherwise in proportion to their length, and each stays at least 0.9 s. A line too fast for that gets smaller text, down to 10 pt. If that is not enough either, its phrases change faster, but not under 0.5 s. *Measured:* in 397 records nothing was smaller than 10 pt, and the quickest phrase stayed 0.72 s.
+- The maximum width stays the same at every text size, so larger text means more split lines. The shelf is 48 pt high at 14 pt, 54 at 16 and 60 at 18. *Measured* on 12 well-known songs: 0.3% of lines at 14 pt, 5% at 16 and 12% at 18. With the 400 pt of before it was 5, 12 and 22%.
 - All positions are read from macOS at launch and when displays change. None are fixed in the code.
 
 ### Behaviour
@@ -131,8 +133,9 @@ The drawing is from before milestone 0 and shows A with one line.
 - Text size
 - Look up new songs online, on or off
 - Clear saved lyrics
+- Open at login. It shows what macOS says, and works only for the copy in Applications.
+- Keep an event log on this Mac, on or off
 - Save event log
-- Open at login
 - Quit
 
 A crowded menu bar can hide this icon behind the notch. The shortcut still works. On your Mac the icon is visible, so the small window planned for milestone 3 was not built.
@@ -157,11 +160,12 @@ notch-lyrics/
     PhraseSplitter
     PointerFade, Presence     when the pointer is in the way, and when nobody is there
     MovementCount             how often the music moved the shelf, from the event log
+    EventLogs, WeekSummary    put the log files of a week together, and sum them up
    LyricsLibrary              network and files
     LRCLIB, LyricsService     talk to LRCLIB, and decide when to ask
     LyricsStore               saved lyrics, and your corrections in a separate file
    LyricsCheck                a command that lists the lyrics chosen for a list of songs, and why
-   LogCheck                   a command that counts the movements in saved event logs
+   LogCheck                   a command that sums up the event logs of a week
   App/
     SpotifyReader             asks Spotify what is playing
     SystemWatcher             sleep, lock, displays, sound output, microphone in use
@@ -169,8 +173,10 @@ notch-lyrics/
     IslandPanel, IslandView   the window and the drawing
     SettingsWindow            also asks for the Spotify permission
     StatusMenu, Shortcut, LoginItem
-    EventLog                  recent events in memory, saved only when you ask
+    EventLog                  recent events in memory, added to a file once a minute
     Tests                     the app's own code, without a window, Spotify or the network
+  scripts/
+    install-app.sh            builds, signs and puts the app into Applications
 ```
 
 No third-party packages. No sandbox, because the app is not distributed. xcodegen signs with no fixed identity and uses Swift 5 unless told otherwise, so `project.yml` must set the identity, team, bundle ID and Swift 6.
@@ -191,7 +197,7 @@ The rule that keeps it reliable: LyricsCore takes an event and a time, and retur
 
 ### Window and pointer
 
-- One transparent window, 416 by 106 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
+- One transparent window, 456 by 106 pt, that never changes size, ignores all clicks and never takes keyboard focus. *Measured:* a packaged test app did not take focus.
 - It sits at menu bar level plus 3 and joins all desktops. It uses `.fullScreenNone` to stay out of full-screen apps, set once at launch. Leaving out `fullScreenAuxiliary`, the original plan, was not enough: the shelf stayed visible over Safari. With `.fullScreenNone` you did not see it, but the log has one miss in four, right after the setting was changed. Milestone 1 confirms it. Possible fallback: a Dock window at layer 20 was listed on the desktop 9 of 9 times and never in full screen (0 of 10).
 - While the shelf is visible, the app reads the pointer position 10 times a second. Listening for mouse movement would miss drags.
 - The settings window is released when it closes. *Measured:* closed but kept, it used about 0.9% CPU, more than everything else together.
@@ -252,6 +258,8 @@ macOS should ask you for one permission: to let this app control Spotify. That i
 
 LRCLIB sees the title, artist, album and length of each new song, plus your IP address. Nothing else leaves the Mac. The app cannot tell when a Spotify private session is on, so it would still look those songs up.
 
+The event log holds times, the names of apps that use the microphone, the names of your sound outputs and LRCLIB record numbers. It has no titles, artists or lyrics, and no names of other apps. The app adds to it once a minute, in `~/Library/Application Support/NotchLyrics/logs`. It deletes its own files after 14 days, or earlier if they pass 25 MB together. Copies you save yourself stay until you delete them.
+
 Developers report that an app can no longer reliably keep its window out of screen recordings on current macOS, so the plan does not rely on that.
 
 ## 6. Milestones
@@ -310,6 +318,8 @@ Done when each of these is ticked. Details are in [docs/milestone-1-results.md](
 
 **Changed again the same day:** you chose to build milestone 3 before the decision too. It is small, and the processor use already affected the app you use. Milestones 4 and 5 still wait.
 
+**Changed a third time the same day:** the trial goes on as the week of normal use in milestone 4. Both ask you to do the same thing, and hardly anything is left to build that a "stop" would waste. You agreed by starting the session for milestone 4. Stop or go stays yours at any time, and is asked again at the end of the week. Milestone 5 waits for it.
+
 ### Milestone 2: the right lyrics
 
 Search fallback, all rejection rules, saved lyrics, "Wrong lyrics", timing changes, "Look up new songs online" and "Clear saved lyrics".
@@ -334,13 +344,50 @@ Done when each of these is ticked. Details are in [docs/milestone-3-results.md](
 
 ### Milestone 4: live with it
 
-Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed.
+Open at login, installed in Applications, then a normal week with Dynamic Lyrics closed. The week started on Wednesday 23 December 2026 at 11:33 and ends on Wednesday 30 December. Details are in [docs/milestone-4-results.md](docs/milestone-4-results.md).
 
 Done when:
 
 - [ ] 7 days without a crash, a stuck line, or a line from the wrong song.
 - [ ] The event log lists every hidden period with its reason, and the ten you look at are correct.
 - [ ] You no longer want the old app open.
+
+#### Checklist for the week
+
+It gathers everything still open from milestones 1 to 4. If something looks wrong, note the time and what you saw. The log has the rest.
+
+**Today**
+
+- [ ] Turn on "Open at Login" in the menu.
+- [ ] Connect your Bluetooth headphones and press Earlier or Later under Sound until the lines fit. Write down the value: ______ s. Disconnect and reconnect once: is it still there, and did the speakers keep their own?
+
+**At work, the first days**
+
+- [ ] Click a browser tab under the shelf 20 times, and drag one there.
+- [ ] Go to full-screen Safari and one other full-screen app, ten visits in a row. The shelf stays away.
+- [ ] One real call in each call app you use, muted and unmuted. The lyrics hide.
+- [ ] Close the lid once while a song plays. After waking, the line is right or hidden within 2 s.
+
+**The music**
+
+- [ ] Send me 50 songs you listen to (select them in Spotify, press Command-C, paste), and listen to the 15 the app is least sure of.
+- [ ] Name five songs that Dynamic Lyrics gets wrong. Try "Wrong Lyrics" and the timing steps on one of them.
+- [ ] Listen for 2 hours in total. The app counts the movements by itself.
+
+**Once, a minute each**
+
+- [ ] Quit Spotify and leave it closed for a minute. It does not come back.
+- [ ] Leave the pointer on the lyrics for 5 s. They return.
+- [ ] Turn on Reduce Motion once, and see whether you like it.
+
+**On 30 December**
+
+- [ ] Run the summary, and check the ten hidden periods it asks about: `swift run --package-path Packages/LyricsCore LogCheck`
+- [ ] No crash, no stuck line and no line from the wrong song in 7 days? Did typing in another app ever get interrupted?
+- [ ] Do you still want the old app?
+- [ ] **Stop or go.** Does the two-line shelf, now up to 440 pt wide, cover too much of your browser?
+
+A day on which you hardly use the Mac does not count. If the holidays take some, the week ends later.
 
 ### Milestone 5: extras you choose
 
@@ -393,12 +440,12 @@ Lyrics text never goes into the repository. Test files use real timestamps with 
 |---|---|---|
 | Which timing to trust | Milestone 0: word timing, on all three songs | Reverse the rule, or mark more songs unsure |
 | Pause and seek notifications | Milestone 0: pause yes, seek no | Accepted: a seek can show the wrong line for up to about 1 s |
-| Bluetooth delay | Milestone 1, by ear. The tap test was skipped. | You set it once per pair of headphones |
-| Staying out of full-screen apps | Milestone 1. The first setting failed, `.fullScreenNone` looks right. | Detect full screen by the missing Dock window. Only tried with Safari. |
-| Why Spotify sometimes looks closed for a second | Milestone 1, from the event log | Ignore it for up to 5 s, as planned |
-| Whether you accept the strip, now two lines high | Milestone 1 | Change the layout or stop |
-| Microphone detection in real calls | Milestone 1 | Shortcut only, and you have to remember it |
-| Lyrics for the music you actually play | Milestone 2 | You decide whether the share is enough |
+| Bluetooth delay | The week in milestone 4, by ear. The tap test was skipped. | You set it once per pair of headphones |
+| Staying out of full-screen apps | The week in milestone 4. The first setting failed, `.fullScreenNone` looks right. | Detect full screen by the missing Dock window. Only tried with Safari. |
+| Why Spotify sometimes looks closed for a second | The week in milestone 4, from the event log | Ignore it for up to 5 s, as planned |
+| Whether you accept the strip, now two lines high and up to 440 pt wide | The week in milestone 4 | Change the layout or stop |
+| Microphone detection in real calls | The week in milestone 4 | Shortcut only, and you have to remember it |
+| Lyrics for the music you actually play | The week in milestone 4, with your 50 songs | You decide whether the share is enough |
 
 Measurements come from small samples: 24 mostly well-known songs for coverage, 9 or 10 for layout, movement and record checks, and a few minutes of playback. Milestones 0 to 2 repeat them on your own listening.
 
