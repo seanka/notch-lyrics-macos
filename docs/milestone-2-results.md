@@ -1,6 +1,6 @@
 # Milestone 2: results
 
-23 December 2026. Choosing the right lyrics is built and tested. **It is signed and open on your Mac** since 09:42 on 23 December, in place of the trial copy. A first try at 09:02 showed no lyrics: Lark was using the microphone, and the app hides lyrics then on purpose. You have not confirmed yet how this version looks at the notch.
+23 December 2026. Choosing the right lyrics is built and tested. **It is signed and open on your Mac** since 09:42 on 23 December, in place of the trial copy. A first try at 09:02 showed no lyrics: Lark was using the microphone, and the app hides lyrics then on purpose. You then confirmed that lyrics show at the notch in this version. "Wrong Lyrics" and the timing steps have not been confirmed on your screen yet.
 
 ## Where it stands
 
@@ -76,7 +76,7 @@ cd Packages/LyricsCore && LRCLIB_LIVE=1 swift test --filter RegressionTests
 
 1. **Send 50 songs.** The easiest way: in Spotify, select them in a playlist, press Command-C and paste the links to me. A link to a public playlist also works. The app's log does not help here, because it holds no titles on purpose.
 2. **Name about five songs that Dynamic Lyrics gets wrong**, and any that showed nothing or wrong lyrics during your trial.
-3. **Look at this version at the notch.** It runs from the build folder of this branch's worktree, so it disappears if that worktree is removed. Never run it together with the trial copy, because both draw at the notch.
+3. **Try "Wrong Lyrics" and the timing steps** in the menu while a song plays. You have seen lyrics at the notch in this version, but not confirmed these two. The app runs from the build folder of this branch's worktree, so it disappears if that worktree is removed. Never run it together with the trial copy, because both draw at the notch.
 4. Listen to the 15 songs the app is least sure of.
 
 The list for step 1 comes from these two commands:
