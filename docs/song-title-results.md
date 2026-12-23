@@ -36,11 +36,25 @@ What it costs:
 | The pointer, with the small shelf | It fades when the pointer is on the title or 5 pt below it, not when the pointer is where only the big shelf would be |
 | Event log | Holds no titles and no artists |
 | Signed build | Works, with the same signature as the installed version, so macOS should keep the Spotify permission |
-| Installation, 15:20 | Version 0.7 is in Applications, the signature is valid, and your settings are the same as before. The app was closed before I started, and I did not open it. So I have not seen it start. |
+| Installation, 15:20 | Version 0.7 is in Applications, the signature is valid, and your settings are the same as before. The app was closed before I started, and I did not open it. It has been running since 15:21, and you turned the title on. |
 
 I broke 26 rules on purpose, one at a time. Four went unnoticed at first, because two safety nets covered the same case. I removed the spare ones. Now the tests notice every rule that is left.
 
-**Processor use**, with the app's own engine, an invented song and "Highlight Words" on. Each number was measured once, over 29 s in lines and 16 s in a break. The limit is 0.5%.
+## Processor use
+
+**Ten minutes in the real app, with the title and the lit words on: 1.08%. That is over the limit of 0.5%.** Measured on 23 December from 15:51 to 16:01, in steps of 10 s, while you used the Mac. Only time with the Mac unlocked and Spotify playing counted. I fixed that rule before the test. All 60 steps counted.
+
+| | Steps of 10 s | Processor use |
+|---|---|---|
+| All of it | 60 | **1.08%** |
+| Quiet steps, 0.7% or less | 44 | 0.43% |
+| Busy steps, up to 11.3% | 16 | 2.9%, which is 4.6 s of 6.5 s of work |
+
+I split off the busy steps after seeing the numbers. So the 0.43% explains the result but does not replace it. With version 0.5 it was 0.80% in all and 0.47% in the quiet part.
+
+**The title is not the cause of the busy steps.** It costs about 3 ms per song: 19.5 ms for a new song without it, 22.5 with it, over 20 invented songs, twice each. **What the cause is, I don't know.** In version 0.5 it was skipping songs and using the menu. The event log would show whether it is the same again, but I have not read it.
+
+**With an invented song**, the app's own engine and the lit words on. Each number was measured once, over 29 s in lines and 16 s in a break.
 
 | | Title off | Title on |
 |---|---|---|
@@ -51,8 +65,7 @@ In breaks it is more, because the app now watches the pointer there too. These n
 
 ## What I could not check
 
-- **The real notch and the real Spotify.** The pictures and tests use invented songs.
-- **Ten minutes in the real app.** With the light on, version 0.5 used 0.47% in normal playing, which is close to the limit. The title adds a little in breaks.
+- **How it looks at the real notch.** The pictures and tests use invented songs.
 - **Whether you like it while you work.** Only you can tell.
 
 ## Worth knowing
