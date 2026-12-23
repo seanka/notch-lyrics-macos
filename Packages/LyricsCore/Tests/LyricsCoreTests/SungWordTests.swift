@@ -98,6 +98,8 @@ struct SungWordTests {
         #expect(count(["paper ", "boat"]) == 2)
         #expect(count(["paper ", "boats"]) == 0)
         #expect(count(["paper "]) == 0)
+        #expect(count(["pa", "per "]) == 0)
+        #expect(count(["paper ", "boat ", "now"]) == 0)
         #expect(count(["paper ", "coat"]) == 0)
         #expect(count(["", " "]) == 0)
     }

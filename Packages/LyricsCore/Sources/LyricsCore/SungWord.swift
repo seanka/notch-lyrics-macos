@@ -32,8 +32,6 @@ extension LyricLine {
         }
 
         var result: [SungWord] = []
-        /// Letters of each word in `result`.
-        var lengths: [Int] = []
         var used = 0
         for word in words {
             let scalars = word.text.unicodeScalars.filter { !$0.properties.isWhitespace }
@@ -44,7 +42,6 @@ extension LyricLine {
             let end = word.endMS.map { Double($0) / 1000 } ?? start + max(Double(scalars.count) * Self.slowestSinging, Self.shortestGuess)
             result.append(SungWord(place: letters[used].place.lowerBound..<letters[used + scalars.count - 1].place.upperBound,
                                    start: start, end: max(end, start)))
-            lengths.append(scalars.count)
             used += scalars.count
         }
         guard used == letters.count else { return [] }

@@ -90,7 +90,8 @@ struct HighlightPlaybackTests {
         // It takes a reading or two to notice. After that the light stands still.
         let held = lights.filter { (6.5...7.3).contains($0.time) }
         #expect(!held.isEmpty && held.allSatisfy { $0.shown == held[0].shown })
-        #expect(worst(lights, 9...14) < 0.05)
+        // The song goes on at 7.4 s, and so does the light a moment later.
+        #expect(worst(lights, 7.9...14) < 0.05)
     }
 
     /// The song slips by 0.1 s, which nobody announces.
