@@ -37,12 +37,12 @@ struct TimingPickerTests {
 
     @Test func repeatedLinesDoNotConfuseTheComparison() {
         let chorus = ["seven little lamps", "quiet now", "seven little lamps", "orange window"]
-        let difference = TimingPicker.difference(lyrics(.lines, chorus), lyrics(.words, shift: 7000, chorus))
+        let difference = LyricsProfile(lyrics(.lines, chorus)).difference(LyricsProfile(lyrics(.words, shift: 7000, chorus)))
         #expect(abs(difference - 7) < 1e-9)
     }
 
     @Test func comparesTextWithoutSpacesByCharacter() {
-        #expect(TimingPicker.overlap(lyrics(.lines, ["静川窓駅"]), lyrics(.words, ["静川 窓灯"])) == 0.75)
+        #expect(LyricsProfile(lyrics(.lines, ["静川窓駅"])).overlap(LyricsProfile(lyrics(.words, ["静川 窓灯"]))) == 0.75)
     }
 
     /// Real times of a record whose two timings are seconds apart, with invented text.

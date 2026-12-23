@@ -1,5 +1,5 @@
 /// What Spotify says about the item it is playing.
-public struct Track: Equatable, Sendable {
+public struct Track: Codable, Equatable, Sendable {
     public enum Kind: String, Sendable {
         case song, advert, podcast, localFile, other
 
