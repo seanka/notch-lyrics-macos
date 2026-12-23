@@ -20,10 +20,11 @@ You chose to build this during the trial, before the stop-or-go decision, becaus
 |---|---|
 | Version 0.2 on your Mac, three readings of 30 to 45 s | 1.4 to 1.5% |
 | Of that, the closed settings window | about 0.9% |
-| Version 0.3 off screen, three runs of 45 s | 0.34 to 0.40% |
+| Version 0.3 off screen, 45 s, asking the real Spotify | 0.34% |
+| The same with a stand-in for Spotify | 0.35% |
 | Version 0.3 off screen with Spotify closed | 0.03% |
 
-The off-screen runs asked the real Spotify, which was paused, and pretended that a song was playing. The 0.40% was measured before the last change.
+The off-screen runs pretended that a song was playing, because the real Spotify was paused. That both give the same number shows how rough 45 s is. Only the 10 minutes on your screen count.
 
 What changed:
 

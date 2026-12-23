@@ -26,7 +26,10 @@ struct WakeTests {
         #expect(stage.spotify.questions <= questions + 1)
 
         wakeUp()
-        #expect(await stage.until(2) { stage.isRight() })
+        #expect(await stage.until(2) {
+            #expect(stage.isHidden || stage.isRight(), "a wrong line")
+            return stage.isRight()
+        })
         #expect(await stage.always(for: 2) { stage.isRight() })
     }
 
