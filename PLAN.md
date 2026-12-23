@@ -1,6 +1,6 @@
 # Notch Lyrics: implementation plan
 
-Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
+Status, 23 December 2026: the milestone 1 app is written, signed and passes every check that needs no window at the notch. Your 2 to 3 day trial has started and ends in stop or go. See [docs/milestone-1-results.md](docs/milestone-1-results.md). You chose to build milestone 2 alongside the trial. Stop or go is still yours, after 2 to 3 working days. Milestone 0 is done, with answers in [docs/milestone-0-results.md](docs/milestone-0-results.md). Your five songs are still needed for milestone 2.
 
 "Notch Lyrics" is a working name. Numbers marked *measured* were tested on your Mac today. Other numbers are simulations, estimates or design choices.
 
@@ -285,7 +285,9 @@ Done when each of these is ticked. Details are in [docs/milestone-1-results.md](
 - [ ] Lyrics hide in one real call in each call app you use, muted and unmuted.
 - [x] The playback cases in section 8 pass as automatic tests, and 10,000 random event orders never break the rule there. **Yes.**
 
-**Stop or go.** After 2 to 3 working days you decide whether the strip is acceptable. If not, we change the layout or stop, before building anything else.
+**Stop or go.** After 2 to 3 working days you decide whether the strip is acceptable. If not, we change the layout or stop.
+
+**Changed on 23 December 2026:** the plan was to build nothing else before that decision. By starting the session for milestone 2, you chose to build it alongside the trial, because choosing the right lyrics does not depend on the layout. The decision itself is unchanged. If you stop, the work on milestone 2 may be thrown away. Milestones 3 to 5 still wait for your decision.
 
 ### Milestone 2: the right lyrics
 
